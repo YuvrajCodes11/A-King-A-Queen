@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="A King & A Queen — Premium dual-identity fashion platform for men and women.">
+<title>A King & A Queen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Razorpay -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  
+/* ============================================================
+   DESIGN TOKENS
+============================================================ */
+
+:root {
+  --king-black:   #0a0a0a;
+  --king-gold:    #c9a84c;
+  --king-stone:   #1e1e1e;
+  --king-ash:     #2d2d2d;
+  --king-silver:  #8a8a8a;
+  --king-cream:   #f0ece4;
+  --queen-white:  #faf8f5;
+  --queen-rose:   #c8837a;
+  --queen-blush:  #f0d4cf;
+  --queen-mauve:  #8b5e6d;
+  --queen-ivory:  #e8ddd4;
+  --queen-deep:   #2a1a20;
+  --ease:         cubic-bezier(0.76,0,0.24,1);
+  --ease-out:     cubic-bezier(0.22,1,0.36,1);
+  /* Spacing safe areas for notched phones */
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+  --sar: env(safe-area-inset-right);
+}
+
+/* ============================================================
+   RESET + BASE
+============================================================ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family:'DM Sans', sans-serif;
+  background:#080808;
+  overflow-x:hidden;
+  cursor:none;
+  -webkit-font-smoothing:antialiased;
+}
+img { max-width:100%; display:block; }
+button { cursor:none; border:none; background:none; font-family:inherit; }
+a { text-decoration:none; cursor:none; color:inherit; }
+
+/* ============================================================
+   CUSTOM CURSOR (desktop only)
+============================================================ */
+.cursor, .cursor-ring { display:none; }
+@media (hover:hover) and (pointer:fine) {
+  .cursor {
+    display:block; position:fixed; width:12px; height:12px;
+    border-radius:50%; pointer-events:none; z-index:99999;
+    transform:translate(-50%,-50%);
+    transition:width .3s, height .3s, background .3s;
+    mix-blend-mode:difference; background:#fff;
+  }
+  .cursor-ring {
+    display:block; position:fixed; width:40px; height:40px;
+    border:1px solid rgba(255,255,255,.4); border-radius:50%;
+    pointer-events:none; z-index:99998;
+    transform:translate(-50%,-50%);
+    transition:width .3s, height .3s, border-color .3s;
+  }
+  .cursor.hover     { width:20px; height:20px; }
+  .cursor-ring.hover{ width:60px; height:60px; }
+  .cursor.king  { background:var(--king-gold); }
+  .cursor.queen { background:var(--queen-rose); }
+  .cursor-ring.king  { border-color:var(--king-gold); }
+  .cursor-ring.queen { border-color:var(--queen-rose); }
+  body { cursor:none; }
+}
+@media (hover:none), (pointer:coarse) {
+  body { cursor:auto; }
+  button, a { cursor:pointer; }
+}
+
+/* ============================================================
+   LANDING — SPLIT SCREEN
+============================================================ */
+#landing {
+  position:fixed; inset:0; z-index:1000; display:flex;
+  flex-direction:column;
+  transition:opacity .8s var(--ease), visibility .8s;
+}
+@media (min-width:768px) { #landing { flex-direction:row; } }
+#landing.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+
+.split-side {
+  flex:1; display:flex; align-items:center;
+  justify-content:center; position:relative; overflow:hidden;
+}
+
+/* ── King landing half ── */
+.king-side { background:var(--king-black); }
+@media (min-width:768px) {
+  .king-side {
+    clip-path:polygon(0 0,100% 0,90% 100%,0 100%);
+    flex:0 0 52%;
+    transition:flex .6s var(--ease), clip-path .6s var(--ease);
+  }
+  .king-side:hover { flex:0 0 60%; clip-path:polygon(0 0,100% 0,93% 100%,0 100%); }
+}
+.king-side-bg {
+  position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(90deg,transparent,transparent 80px,rgba(201,168,76,.03) 80px,rgba(201,168,76,.03) 81px),
+    repeating-linear-gradient(0deg,transparent,transparent 80px,rgba(201,168,76,.03) 80px,rgba(201,168,76,.03) 81px);
+}
+.king-diag {
+  position:absolute; width:200%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--king-gold),transparent);
+  opacity:.15; top:30%; left:-50%;
+  transform:rotate(-15deg);
+  animation:diagSlide 6s linear infinite;
+}
+.king-diag:nth-child(2){ top:60%; animation-delay:-3s; opacity:.08; }
+@keyframes diagSlide{ from{transform:rotate(-15deg) translateX(-20%)} to{transform:rotate(-15deg) translateX(20%)} }
+
+.king-content { position:relative; z-index:2; text-align:center; padding:2rem 1.5rem; }
+.split-eyebrow {
+  font-size:.6rem; letter-spacing:.4em; text-transform:uppercase;
+  margin-bottom:1.2rem; opacity:0;
+  animation:fadeUp 1s .4s forwards;
+}
+.king-content .split-eyebrow { font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.king-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(3.5rem,12vw,9rem);
+  color:var(--king-cream); line-height:.9; letter-spacing:.02em;
+  opacity:0; animation:fadeUp 1s .6s forwards;
+}
+.king-title span { display:block; color:var(--king-gold); font-size:.38em; letter-spacing:.22em; margin-bottom:.4rem; }
+.king-div { width:50px; height:1px; background:var(--king-gold); margin:1.2rem auto; opacity:0; animation:expandW 1s .8s forwards; }
+@keyframes expandW{ from{width:0;opacity:0} to{width:50px;opacity:1} }
+.king-sub {
+  font-family:'Rajdhani',sans-serif; font-size:.65rem;
+  letter-spacing:.3em; color:var(--king-silver); text-transform:uppercase;
+  opacity:0; animation:fadeUp 1s 1s forwards;
+}
+.split-enter-btn {
+  display:inline-block; margin-top:2rem; padding:.85rem 2rem;
+  font-size:.7rem; letter-spacing:.25em; text-transform:uppercase;
+  position:relative; overflow:hidden;
+  opacity:0; animation:fadeUp 1s 1.2s forwards;
+  transition:color .4s ease;
+}
+.king-enter {
+  font-family:'Rajdhani',sans-serif; border:1px solid var(--king-gold); color:var(--king-gold);
+}
+.king-enter::before {
+  content:''; position:absolute; inset:0; background:var(--king-gold);
+  transform:translateX(-101%); transition:transform .4s var(--ease);
+}
+.king-enter:hover { color:var(--king-black); }
+.king-enter:hover::before { transform:translateX(0); }
+.split-enter-btn span { position:relative; z-index:1; }
+
+/* ── Queen landing half ── */
+.queen-side { background:var(--queen-white); }
+@media (min-width:768px) {
+  .queen-side {
+    clip-path:polygon(10% 0,100% 0,100% 100%,0 100%);
+    flex:0 0 52%; margin-left:-4%;
+    transition:flex .6s var(--ease), clip-path .6s var(--ease);
+  }
+  .queen-side:hover { flex:0 0 60%; clip-path:polygon(7% 0,100% 0,100% 100%,0 100%); }
+}
+.q-orbs { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.q-orb {
+  position:absolute; border-radius:50%; filter:blur(60px); opacity:.25;
+  animation:floatOrb 8s ease-in-out infinite;
+}
+.q-orb-1{ width:300px;height:300px;background:var(--queen-rose);top:5%;right:5%; }
+.q-orb-2{ width:200px;height:200px;background:var(--queen-mauve);bottom:10%;left:5%;animation-delay:-4s;opacity:.2; }
+.q-orb-3{ width:150px;height:150px;background:var(--queen-blush);top:50%;left:30%;animation-delay:-2s; }
+@keyframes floatOrb{0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(15px,-20px) scale(1.05)} 66%{transform:translate(-10px,15px) scale(.95)}}
+
+.queen-content { position:relative; z-index:2; text-align:center; padding:2rem 1.5rem; }
+@media (min-width:768px){ .queen-content{ padding-left:3rem; } }
+.queen-content .split-eyebrow { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.queen-title {
+  font-family:'Playfair Display',serif; font-style:italic;
+  font-size:clamp(3rem,11vw,8rem);
+  color:var(--queen-deep); line-height:.9;
+  opacity:0; animation:fadeUp 1s .7s forwards;
+}
+.queen-title em {
+  display:block; font-family:'Cormorant Garamond',serif; font-style:normal;
+  font-size:.32em; letter-spacing:.3em; color:var(--queen-rose);
+  text-transform:uppercase; margin-bottom:.4rem;
+}
+.q-petal { display:flex; align-items:center; justify-content:center; gap:.8rem; margin:1.2rem 0; opacity:0; animation:fadeUp 1s .9s forwards; }
+.q-petal-line { flex:1; max-width:35px; height:1px; }
+.q-petal-line:first-child { background:linear-gradient(90deg,transparent,var(--queen-rose)); }
+.q-petal-line:last-child { background:linear-gradient(90deg,var(--queen-rose),transparent); }
+.q-petal span { color:var(--queen-rose); font-size:.8rem; }
+.queen-sub {
+  font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-size:.85rem; letter-spacing:.15em; color:var(--queen-mauve);
+  opacity:0; animation:fadeUp 1s 1s forwards;
+}
+.queen-enter {
+  font-family:'Cormorant Garamond',serif; font-style:italic;
+  background:var(--queen-deep); color:var(--queen-blush);
+  border:none; font-size:.85rem;
+}
+.queen-enter::before {
+  content:''; position:absolute; inset:0; background:var(--queen-rose);
+  transform:translateY(101%); transition:transform .4s var(--ease);
+}
+.queen-enter:hover{ color:#fff; }
+.queen-enter:hover::before{ transform:translateY(0); }
+
+/* Center medallion */
+.center-logo {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%); z-index:10;
+  pointer-events:none; display:none;
+}
+@media (min-width:768px){ .center-logo{ display:block; } }
+.center-logo-inner {
+  width:72px; height:72px; background:#fff; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 0 8px rgba(255,255,255,.1),0 20px 60px rgba(0,0,0,.3);
+  animation:pulseGlow 3s ease-in-out infinite;
+}
+@keyframes pulseGlow{
+  0%,100%{box-shadow:0 0 0 8px rgba(255,255,255,.1),0 20px 60px rgba(0,0,0,.3)}
+  50%{box-shadow:0 0 0 12px rgba(255,255,255,.15),0 20px 80px rgba(0,0,0,.4)}
+}
+.center-logo-text{ font-family:'Cormorant Garamond',serif; font-size:.75rem; color:#333; letter-spacing:.05em; font-weight:600; }
+.center-logo-text .amp{ font-size:1.1rem; color:#888; }
+
+/* Mobile landing layout */
+@media (max-width:767px){
+  #landing { flex-direction:column; }
+  .split-side { min-height:50dvh; padding:2rem 1rem; }
+  .king-side { border-bottom:2px solid var(--king-gold); }
+  .queen-side { border-top:2px solid var(--queen-rose); }
+  .king-title { font-size:clamp(3rem,18vw,5rem); }
+  .queen-title { font-size:clamp(2.8rem,16vw,4.5rem); }
+  .split-enter-btn { margin-top:1.2rem; padding:.7rem 1.5rem; font-size:.65rem; }
+  .king-div { margin:.8rem auto; }
+  .q-petal { margin:.8rem 0; }
+  .nav-actions { gap:.5rem; }
+}
+/* iPad / tablet fixes (768–1024px) */
+@media (min-width:768px) and (max-width:1024px){
+  .king-title { font-size:clamp(3.5rem,9vw,6rem); }
+  .queen-title { font-size:clamp(3rem,8vw,5.5rem); }
+  nav { padding:1.2rem 2rem; }
+  .k-hero { padding:7rem 2rem 4rem; }
+  .k-cats,.k-products,.k-test { padding:5rem 2rem; }
+  .k-banner { padding:5rem 2rem; grid-template-columns:1fr; }
+  .k-banner-visual { height:180px; }
+  .q-cols,.q-products,.q-banner { padding:5rem 2rem; }
+  .q-hero-content { padding-top:calc(5rem + var(--sat)); }
+  .site-footer { padding:3rem 2rem 1.5rem; }
+  .k-cat-grid { grid-template-columns:repeat(2,1fr); grid-template-rows:auto; }
+  .k-cat-grid .k-cat-card:first-child { grid-row:auto; }
+  .k-prod-grid { grid-template-columns:repeat(2,1fr); }
+  .q-prod-grid { grid-template-columns:repeat(2,1fr); }
+  .q-cols-grid { grid-template-columns:repeat(2,1fr); }
+}
+
+@keyframes fadeUp{ from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+/* ============================================================
+   MAIN SITE
+============================================================ */
+#main-site { opacity:0; transition:opacity .8s ease; min-height:100dvh; }
+#main-site.visible { opacity:1; }
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:500;
+  padding:1rem 1.5rem;
+  display:flex; align-items:center; justify-content:space-between;
+  transition:background .4s, padding .4s, border-color .4s;
+  padding-top:calc(1rem + var(--sat));
+}
+@media (min-width:768px){ nav{ padding:1.5rem 3rem; } }
+
+nav.king-nav {
+  background:rgba(10,10,10,.92); backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(201,168,76,.12);
+}
+nav.queen-nav {
+  background:rgba(250,248,245,.92); backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(200,131,122,.15);
+}
+
+.nav-logo {
+  font-family:'Cormorant Garamond',serif; font-size:1.05rem; letter-spacing:.1em;
+  cursor:pointer; white-space:nowrap; z-index:1;
+}
+.king-nav .nav-logo { color:var(--king-cream); }
+.queen-nav .nav-logo { color:var(--queen-deep); }
+.nav-logo .nav-amp { color:var(--king-gold); }
+.queen-nav .nav-logo .nav-amp { color:var(--queen-rose); }
+
+/* Desktop nav links — hidden on mobile */
+.nav-links { display:none; }
+@media (min-width:900px){
+  .nav-links {
+    display:flex; gap:2.5rem; position:absolute;
+    left:50%; transform:translateX(-50%);
+  }
+}
+.nav-link {
+  font-size:.68rem; letter-spacing:.2em; text-transform:uppercase;
+  position:relative; padding-bottom:2px;
+  transition:color .3s ease;
+}
+.king-nav .nav-link { font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.king-nav .nav-link:hover { color:var(--king-gold); }
+.queen-nav .nav-link { font-family:'Cormorant Garamond',serif; font-size:.82rem; color:var(--queen-mauve); }
+.queen-nav .nav-link:hover { color:var(--queen-rose); }
+.nav-link::after {
+  content:''; position:absolute; bottom:0; left:0; width:0; height:1px;
+  transition:width .3s ease;
+}
+.king-nav .nav-link::after { background:var(--king-gold); }
+.queen-nav .nav-link::after { background:var(--queen-rose); }
+.nav-link:hover::after { width:100%; }
+
+.nav-actions { display:flex; align-items:center; gap:.8rem; }
+@media (min-width:768px){ .nav-actions{ gap:1.2rem; } }
+
+.nav-icon {
+  font-size:1.05rem; background:none; border:none;
+  transition:color .3s ease; position:relative; line-height:1;
+}
+.king-nav .nav-icon { color:var(--king-silver); }
+.king-nav .nav-icon:hover { color:var(--king-gold); }
+.queen-nav .nav-icon { color:var(--queen-mauve); }
+.queen-nav .nav-icon:hover { color:var(--queen-rose); }
+
+.cart-wrap { position:relative; }
+.cart-badge {
+  position:absolute; top:-5px; right:-8px;
+  min-width:16px; height:16px; padding:0 3px;
+  border-radius:8px; font-size:.55rem; font-weight:700;
+  display:none; align-items:center; justify-content:center;
+}
+.king-nav .cart-badge { background:var(--king-gold); color:var(--king-black); }
+.queen-nav .cart-badge { background:var(--queen-rose); color:#fff; }
+
+.switch-btn {
+  font-size:.6rem; letter-spacing:.15em; text-transform:uppercase;
+  padding:.45rem .8rem; border:1px solid; background:transparent;
+  transition:all .3s ease; white-space:nowrap; display:inline-block;
+}
+@media (max-width:360px){ .switch-btn{ font-size:.5rem; padding:.4rem .6rem; } }
+.king-nav .switch-btn { font-family:'Rajdhani',sans-serif; color:var(--king-gold); border-color:rgba(201,168,76,.5); }
+.king-nav .switch-btn:hover { background:var(--king-gold); color:var(--king-black); border-color:var(--king-gold); }
+.queen-nav .switch-btn { font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-rose); border-color:rgba(200,131,122,.5); }
+.queen-nav .switch-btn:hover { background:var(--queen-rose); color:#fff; border-color:var(--queen-rose); }
+
+/* Mobile hamburger */
+.ham-btn {
+  display:flex; flex-direction:column; justify-content:center; gap:5px;
+  width:28px; height:28px; background:none; border:none;
+}
+@media (min-width:900px){ .ham-btn{ display:none; } }
+.ham-btn span {
+  display:block; height:1px; transition:all .3s ease;
+}
+.king-nav .ham-btn span { background:var(--king-cream); }
+.queen-nav .ham-btn span { background:var(--queen-deep); }
+.ham-btn.open span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+.ham-btn.open span:nth-child(2){ opacity:0; }
+.ham-btn.open span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+/* Mobile drawer menu */
+.mobile-menu {
+  position:fixed; inset:0; z-index:499;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:2rem;
+  transform:translateX(100%);
+  transition:transform .5s var(--ease);
+}
+.mobile-menu.open { transform:translateX(0); }
+.king-nav ~ .mobile-menu { background:var(--king-black); }
+.queen-nav ~ .mobile-menu { background:var(--queen-white); }
+.mobile-menu a {
+  font-size:2rem; letter-spacing:.05em;
+  opacity:0; transform:translateY(20px);
+  transition:opacity .4s, transform .4s, color .3s;
+}
+.mobile-menu.open a { opacity:1; transform:translateY(0); }
+.mobile-menu.open a:nth-child(1){ transition-delay:.1s; }
+.mobile-menu.open a:nth-child(2){ transition-delay:.15s; }
+.mobile-menu.open a:nth-child(3){ transition-delay:.2s; }
+.mobile-menu.open a:nth-child(4){ transition-delay:.25s; }
+.mobile-menu.open a:nth-child(5){ transition-delay:.3s; }
+.king-mobile .mobile-menu a { font-family:'Bebas Neue',sans-serif; color:var(--king-cream); }
+.king-mobile .mobile-menu a:hover { color:var(--king-gold); }
+.queen-mobile .mobile-menu a { font-family:'Playfair Display',serif; font-style:italic; color:var(--queen-deep); }
+.queen-mobile .mobile-menu a:hover { color:var(--queen-rose); }
+
+/* ============================================================
+   PAGES
+============================================================ */
+.page { display:none; }
+.page.active { display:block; }
+
+/* ============================================================
+   MARQUEE (shared)
+============================================================ */
+.marquee-strip { overflow:hidden; }
+.king-marquee-strip { background:var(--king-stone); padding:1.2rem 0; border-top:1px solid rgba(201,168,76,.08); border-bottom:1px solid rgba(201,168,76,.08); }
+.queen-marquee-strip { background:var(--queen-rose); padding:1.1rem 0; }
+.marquee-track { display:flex; gap:3rem; animation:marquee 22s linear infinite; white-space:nowrap; }
+@keyframes marquee{ from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.k-m-item { font-family:'Rajdhani',sans-serif; font-size:.75rem; letter-spacing:.3em; color:var(--king-silver); text-transform:uppercase; }
+.k-m-item span { color:var(--king-gold); margin:0 .5rem; }
+.q-m-item { font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.85rem; letter-spacing:.2em; color:rgba(250,248,245,.85); }
+.q-m-item span { color:rgba(250,248,245,.5); margin:0 .4rem; }
+
+/* ============================================================
+   SECTION HEADERS
+============================================================ */
+.k-sec-label { font-family:'Rajdhani',sans-serif; font-size:.58rem; letter-spacing:.5em; color:var(--king-gold); text-transform:uppercase; margin-bottom:.5rem; }
+.k-sec-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,6vw,5rem); color:var(--king-cream); letter-spacing:.02em; line-height:1; }
+.q-sec-eyebrow { font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.88rem; letter-spacing:.2em; color:var(--queen-rose); margin-bottom:.4rem; }
+.q-sec-title { font-family:'Playfair Display',serif; font-size:clamp(1.8rem,5vw,4rem); color:var(--queen-deep); font-style:italic; line-height:1.1; }
+.q-flourish { display:flex; align-items:center; justify-content:center; gap:.8rem; margin-top:.8rem; }
+.q-fl-line { width:25px; height:1px; background:var(--queen-rose); }
+.q-fl-dot { width:4px; height:4px; background:var(--queen-rose); border-radius:50%; }
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+.btn-k-primary {
+  padding:.85rem 2rem; background:var(--king-gold); color:var(--king-black);
+  font-family:'Rajdhani',sans-serif; font-size:.72rem; letter-spacing:.3em;
+  text-transform:uppercase; font-weight:600; position:relative; overflow:hidden;
+  transition:color .3s;
+}
+.btn-k-primary::before {
+  content:''; position:absolute; inset:0; background:var(--king-cream);
+  transform:translateX(-101%); transition:transform .4s var(--ease);
+}
+.btn-k-primary:hover{ color:var(--king-black); }
+.btn-k-primary:hover::before{ transform:translateX(0); }
+.btn-k-primary span { position:relative; z-index:1; }
+
+.btn-k-outline {
+  padding:.85rem 2rem; border:1px solid rgba(201,168,76,.4);
+  color:var(--king-gold); font-family:'Rajdhani',sans-serif;
+  font-size:.72rem; letter-spacing:.3em; text-transform:uppercase;
+  background:transparent; transition:all .3s;
+}
+.btn-k-outline:hover{ border-color:var(--king-gold); background:rgba(201,168,76,.06); }
+
+.btn-q-primary {
+  padding:.85rem 2rem; background:var(--queen-deep); color:var(--queen-blush);
+  font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.92rem;
+  letter-spacing:.15em; position:relative; overflow:hidden; transition:color .4s;
+}
+.btn-q-primary::before {
+  content:''; position:absolute; inset:0; background:var(--queen-rose);
+  transform:translateY(101%); transition:transform .4s var(--ease);
+}
+.btn-q-primary:hover{ color:#fff; }
+.btn-q-primary:hover::before{ transform:translateY(0); }
+.btn-q-primary span { position:relative; z-index:1; }
+
+.btn-q-outline {
+  padding:.85rem 2rem; border:1px solid var(--queen-rose);
+  color:var(--queen-rose); font-family:'Cormorant Garamond',serif;
+  font-style:italic; font-size:.92rem; letter-spacing:.15em;
+  background:transparent; transition:all .4s;
+}
+.btn-q-outline:hover{ background:var(--queen-rose); color:#fff; }
+
+/* ============================================================
+   ── KING PAGE ──
+============================================================ */
+#king-page { background:var(--king-black); color:var(--king-cream); }
+
+/* Hero */
+.k-hero {
+  min-height:100dvh; position:relative; overflow:hidden;
+  display:flex; align-items:flex-end;
+  padding:calc(7rem + var(--sat)) 1.5rem 4rem;
+}
+@media (min-width:768px){ .k-hero{ padding:8rem 3rem 5rem; } }
+.k-hero-bg { position:absolute; inset:0; background:linear-gradient(135deg,#0a0a0a,#1a1008,#0a0a0a); }
+.k-hero-grid {
+  position:absolute; inset:0;
+  background-image:linear-gradient(rgba(201,168,76,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,.04) 1px,transparent 1px);
+  background-size:55px 55px;
+  animation:gridDrift 20s linear infinite;
+}
+@keyframes gridDrift{ from{transform:translate(0,0)} to{transform:translate(55px,55px)} }
+.k-hero-accent {
+  position:absolute; right:0; top:0; width:45%; height:100%;
+  background:linear-gradient(135deg,transparent,rgba(201,168,76,.02),rgba(201,168,76,.05));
+  clip-path:polygon(20% 0,100% 0,100% 100%,0 100%);
+}
+.k-hero-num {
+  position:absolute; right:1rem; top:50%; transform:translateY(-50%);
+  font-family:'Bebas Neue',sans-serif; font-size:clamp(6rem,25vw,20rem);
+  color:rgba(201,168,76,.04); line-height:1; user-select:none;
+  pointer-events:none;
+}
+@media (min-width:768px){ .k-hero-num{ right:3rem; } }
+
+.k-hero-content { position:relative; z-index:2; max-width:680px; }
+.k-hero-eyebrow {
+  font-family:'Rajdhani',sans-serif; font-size:.6rem; letter-spacing:.5em;
+  color:var(--king-gold); text-transform:uppercase; margin-bottom:1.2rem;
+  opacity:0; transform:translateY(20px); transition:all .8s var(--ease);
+}
+.k-hero-eyebrow.on{ opacity:1; transform:translateY(0); }
+.k-hero-h1 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(3.5rem,14vw,10rem);
+  line-height:.9; letter-spacing:.02em; color:var(--king-cream);
+  opacity:0; transform:translateY(30px); transition:all 1s .2s var(--ease);
+}
+.k-hero-h1.on{ opacity:1; transform:translateY(0); }
+.k-hero-h1 .gold { color:var(--king-gold); }
+.k-hero-tagline {
+  margin-top:1.5rem; font-family:'Rajdhani',sans-serif; font-size:.78rem;
+  letter-spacing:.25em; color:var(--king-silver); text-transform:uppercase;
+  line-height:1.9; max-width:400px;
+  opacity:0; transform:translateY(20px); transition:all .8s .4s var(--ease);
+}
+.k-hero-tagline.on{ opacity:1; transform:translateY(0); }
+.k-hero-ctas {
+  margin-top:2.5rem; display:flex; flex-wrap:wrap; gap:1rem;
+  opacity:0; transform:translateY(20px); transition:all .8s .6s var(--ease);
+}
+.k-hero-ctas.on{ opacity:1; transform:translateY(0); }
+
+.k-scroll {
+  position:absolute; bottom:2rem; right:1.5rem;
+  display:flex; flex-direction:column; align-items:center; gap:.4rem;
+}
+@media (min-width:768px){ .k-scroll{ right:3rem; } }
+.k-scroll-text {
+  font-family:'Rajdhani',sans-serif; font-size:.5rem; letter-spacing:.4em;
+  color:var(--king-silver); text-transform:uppercase; writing-mode:vertical-rl;
+}
+.k-scroll-line {
+  width:1px; height:45px;
+  background:linear-gradient(var(--king-gold),transparent);
+  animation:scrollAnim 2s ease-in-out infinite;
+}
+@keyframes scrollAnim{
+  0%{transform:scaleY(0);transform-origin:top}
+  50%{transform:scaleY(1);transform-origin:top}
+  51%{transform:scaleY(1);transform-origin:bottom}
+  100%{transform:scaleY(0);transform-origin:bottom}
+}
+
+/* King Categories */
+.k-cats { padding:5rem 1.5rem; background:var(--king-stone); }
+@media (min-width:768px){ .k-cats{ padding:8rem 3rem; } }
+.k-sec-header { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:2.5rem; flex-wrap:wrap; gap:1rem; }
+@media (min-width:768px){ .k-sec-header{ margin-bottom:4rem; } }
+.k-view-all {
+  font-family:'Rajdhani',sans-serif; font-size:.65rem; letter-spacing:.3em;
+  color:var(--king-gold); text-transform:uppercase;
+  border-bottom:1px solid var(--king-gold); padding-bottom:2px;
+  cursor:pointer; transition:opacity .3s; white-space:nowrap;
+}
+.k-view-all:hover{ opacity:.7; }
+
+.k-cat-grid {
+  display:grid;
+  grid-template-columns:repeat(2, 1fr);
+  gap:2px;
+}
+@media (min-width:768px){
+  .k-cat-grid {
+    grid-template-columns:1.5fr 1fr 1fr;
+    grid-template-rows:380px 260px;
+  }
+  .k-cat-grid .k-cat-card:first-child{ grid-row:1/3; }
+}
+.k-cat-card {
+  position:relative; overflow:hidden; cursor:pointer;
+  min-height:160px;
+}
+@media (min-width:768px){ .k-cat-card{ min-height:unset; } }
+.k-cat-bg { position:absolute; inset:0; transition:transform .7s var(--ease); }
+.k-cat-card:hover .k-cat-bg { transform:scale(1.05); }
+.k-bg-1{ background:linear-gradient(135deg,#1a1a1a,#2d2510,#1a1208); }
+.k-bg-2{ background:linear-gradient(135deg,#1a1a1a,#151515); }
+.k-bg-3{ background:linear-gradient(135deg,#111,#1a1208); }
+.k-bg-4{ background:linear-gradient(135deg,#0f0f0f,#1a1a15); }
+.k-bg-5{ background:linear-gradient(135deg,#141414,#1a1208); }
+.k-bg-6{ background:linear-gradient(135deg,#111,#1e1811); }
+.k-cat-pat {
+  position:absolute; inset:0; opacity:.08;
+  background:repeating-linear-gradient(45deg,transparent,transparent 18px,rgba(201,168,76,.3) 18px,rgba(201,168,76,.3) 19px);
+  transition:opacity .4s;
+}
+.k-cat-card:hover .k-cat-pat{ opacity:.18; }
+.k-cat-icon { position:absolute; top:50%; left:50%; transform:translate(-50%,-55%); font-size:2.5rem; opacity:.08; transition:all .4s; }
+@media (min-width:768px){ .k-cat-icon{ font-size:3.5rem; } }
+.k-cat-card:hover .k-cat-icon{ opacity:.18; transform:translate(-50%,-60%) scale(1.1); }
+.k-cat-info {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:1.5rem 1.2rem; background:linear-gradient(transparent,rgba(0,0,0,.8));
+}
+@media (min-width:768px){ .k-cat-info{ padding:2rem; } }
+.k-cat-name { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; color:var(--king-cream); letter-spacing:.05em; margin-bottom:.2rem; }
+@media (min-width:768px){ .k-cat-name{ font-size:1.8rem; } }
+.k-cat-count { font-family:'Rajdhani',sans-serif; font-size:.58rem; letter-spacing:.3em; color:var(--king-gold); text-transform:uppercase; }
+.k-cat-arrow {
+  position:absolute; top:1rem; right:1rem; width:32px; height:32px;
+  border:1px solid rgba(201,168,76,.3); display:flex; align-items:center;
+  justify-content:center; color:var(--king-gold); font-size:.75rem;
+  opacity:0; transform:translate(4px,-4px); transition:all .4s;
+}
+.k-cat-card:hover .k-cat-arrow{ opacity:1; transform:translate(0,0); }
+
+/* King Products */
+.k-products { padding:5rem 1.5rem; background:var(--king-black); }
+@media (min-width:768px){ .k-products{ padding:8rem 3rem; } }
+.k-prod-grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:2px;
+  margin-top:2.5rem;
+}
+@media (min-width:768px){ .k-prod-grid{ grid-template-columns:repeat(4,1fr); margin-top:4rem; } }
+.k-prod-card {
+  background:var(--king-black); padding:1.2rem;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition:background .4s;
+}
+@media (min-width:768px){ .k-prod-card{ padding:2rem; } }
+.k-prod-card:hover{ background:var(--king-stone); }
+.k-prod-img {
+  aspect-ratio:3/4; background:var(--king-ash);
+  position:relative; overflow:hidden; margin-bottom:1rem;
+}
+.k-prod-visual {
+  position:absolute; inset:0; display:flex; align-items:center;
+  justify-content:center; font-size:3rem; opacity:.12; transition:all .4s;
+}
+@media (min-width:768px){ .k-prod-visual{ font-size:4rem; } }
+.k-prod-card:hover .k-prod-visual{ opacity:.22; transform:scale(1.1); }
+.k-prod-overlay {
+  position:absolute; inset:0; background:rgba(0,0,0,.45);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .4s;
+}
+.k-prod-card:hover .k-prod-overlay{ opacity:1; }
+.k-add-btn {
+  padding:.6rem 1.2rem; background:var(--king-gold); color:var(--king-black);
+  font-family:'Rajdhani',sans-serif; font-size:.62rem; letter-spacing:.25em;
+  text-transform:uppercase; font-weight:600; border:none; cursor:pointer;
+}
+.k-prod-tag {
+  position:absolute; top:.7rem; left:.7rem;
+  padding:.25rem .6rem; background:var(--king-gold);
+  color:var(--king-black); font-family:'Rajdhani',sans-serif;
+  font-size:.55rem; letter-spacing:.2em; text-transform:uppercase; font-weight:600;
+}
+.k-prod-name { font-family:'Rajdhani',sans-serif; font-size:.65rem; letter-spacing:.2em; color:var(--king-silver); text-transform:uppercase; margin-bottom:.2rem; }
+.k-prod-title { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:var(--king-cream); letter-spacing:.04em; margin-bottom:.4rem; }
+@media (min-width:768px){ .k-prod-title{ font-size:1.3rem; } }
+.k-prod-price { font-family:'Rajdhani',sans-serif; font-size:.88rem; color:var(--king-gold); font-weight:600; letter-spacing:.1em; }
+
+/* King Banner */
+.k-banner {
+  padding:5rem 1.5rem; background:var(--king-gold);
+  display:grid; gap:3rem; position:relative; overflow:hidden;
+  align-items:center;
+}
+@media (min-width:768px){ .k-banner{ padding:8rem 3rem; grid-template-columns:1fr 1fr; } }
+.k-banner-bg {
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(45deg,transparent,transparent 28px,rgba(0,0,0,.03) 28px,rgba(0,0,0,.03) 29px);
+}
+.k-banner-text{ position:relative; z-index:1; }
+.k-banner-label{ font-family:'Rajdhani',sans-serif; font-size:.58rem; letter-spacing:.5em; color:rgba(10,10,10,.6); text-transform:uppercase; margin-bottom:.8rem; }
+.k-banner-title{ font-family:'Bebas Neue',sans-serif; font-size:clamp(2.8rem,10vw,7rem); color:var(--king-black); line-height:.9; letter-spacing:.02em; }
+.k-banner-desc{ margin-top:1.2rem; font-family:'Rajdhani',sans-serif; font-size:.82rem; color:rgba(10,10,10,.7); letter-spacing:.08em; line-height:1.8; max-width:350px; }
+.k-banner-cta{ margin-top:2rem; display:inline-block; padding:.9rem 2.2rem; background:var(--king-black); color:var(--king-gold); font-family:'Rajdhani',sans-serif; font-size:.72rem; letter-spacing:.25em; text-transform:uppercase; border:none; cursor:pointer; transition:background .3s; }
+.k-banner-cta:hover{ background:#111; }
+.k-banner-visual{ position:relative; z-index:1; display:flex; align-items:center; justify-content:center; height:240px; }
+@media (min-width:768px){ .k-banner-visual{ height:300px; } }
+.k-banner-circle{
+  width:180px; height:180px; border:2px solid rgba(10,10,10,.2); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; position:relative;
+  animation:rotateSlow 15s linear infinite;
+}
+@media (min-width:768px){ .k-banner-circle{ width:220px; height:220px; } }
+.k-banner-circle::before{ content:''; position:absolute; inset:14px; border:1px solid rgba(10,10,10,.1); border-radius:50%; }
+@keyframes rotateSlow{ from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.k-banner-icon{ font-size:3.5rem; animation:rotateSlow 15s linear infinite reverse; }
+@media (min-width:768px){ .k-banner-icon{ font-size:4rem; } }
+
+/* King Testimonials */
+.k-test { padding:5rem 1.5rem; background:var(--king-ash); }
+@media (min-width:768px){ .k-test{ padding:6rem 3rem; } }
+.k-test-grid{
+  display:grid; grid-template-columns:1fr; gap:2px;
+  margin-top:2.5rem;
+}
+@media (min-width:768px){ .k-test-grid{ grid-template-columns:repeat(3,1fr); margin-top:3rem; } }
+.k-test-card{ background:var(--king-stone); padding:2rem; }
+.k-stars{ color:var(--king-gold); font-size:.68rem; letter-spacing:.2em; margin-bottom:.7rem; }
+.k-test-quote{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:1rem; color:var(--king-silver); line-height:1.7; margin-bottom:1.2rem; }
+.k-test-author{ font-family:'Rajdhani',sans-serif; font-size:.65rem; letter-spacing:.3em; color:var(--king-gold); text-transform:uppercase; }
+
+/* ============================================================
+   ── QUEEN PAGE ──
+============================================================ */
+#queen-page{ background:var(--queen-white); color:var(--queen-deep); }
+
+/* Queen Hero */
+.q-hero{
+  min-height:100dvh; position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+}
+.q-hero-bg{ position:absolute; inset:0; background:linear-gradient(135deg,var(--queen-ivory),var(--queen-white),var(--queen-blush)); }
+.q-hero-orbs{ position:absolute; inset:0; pointer-events:none; }
+.q-hero-orb{ position:absolute; border-radius:50%; filter:blur(80px); opacity:.3; animation:floatOrb 10s ease-in-out infinite; }
+.qho-1{ width:min(500px,80vw);height:min(500px,80vw);background:var(--queen-blush);top:-80px;right:-80px; }
+.qho-2{ width:min(300px,60vw);height:min(300px,60vw);background:var(--queen-rose);bottom:-40px;left:-40px;animation-delay:-5s;opacity:.2; }
+.qho-3{ width:min(200px,50vw);height:min(200px,50vw);background:var(--queen-mauve);top:35%;right:18%;animation-delay:-3s;opacity:.2; }
+.q-petals{ position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.q-petal-fall{
+  position:absolute; width:7px; height:11px;
+  border-radius:50% 0 50% 0; top:-20px;
+  animation:petalFall linear infinite;
+}
+@keyframes petalFall{
+  0%{transform:translateY(0) rotate(0deg) translateX(0);opacity:.6}
+  100%{transform:translateY(110dvh) rotate(720deg) translateX(50px);opacity:0}
+}
+.q-hero-content { position:relative; z-index:2; text-align:center; padding:2rem 1.2rem; padding-top:calc(6rem + var(--sat)); }
+@media (min-width:768px){ .q-hero-content{ padding:2rem; } }
+.q-hero-eyebrow {
+  font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-size:.9rem; letter-spacing:.2em; color:var(--queen-rose); margin-bottom:.8rem;
+  opacity:0; transform:translateY(20px); transition:all .8s var(--ease);
+}
+.q-hero-eyebrow.on{ opacity:1; transform:translateY(0); }
+.q-hero-h1{
+  font-family:'Playfair Display',serif; font-style:italic;
+  font-size:clamp(3.5rem,14vw,12rem); color:var(--queen-deep); line-height:.85;
+  opacity:0; transform:translateY(30px); transition:all 1s .2s var(--ease);
+}
+.q-hero-h1.on{ opacity:1; transform:translateY(0); }
+.q-hero-h1 .rose{ color:var(--queen-rose); }
+.q-flourish-wrap{
+  display:flex; align-items:center; justify-content:center; gap:1.2rem;
+  margin:1.5rem 0;
+  opacity:0; transition:opacity 1s .4s ease;
+}
+.q-flourish-wrap.on{ opacity:1; }
+.q-fl-l{ flex:1; max-width:70px; height:1px; }
+.q-fl-l:first-child{ background:linear-gradient(90deg,transparent,var(--queen-rose)); }
+.q-fl-l:last-child{ background:linear-gradient(90deg,var(--queen-rose),transparent); }
+.q-fl-t{ font-family:'Cormorant Garamond',serif; font-size:.7rem; letter-spacing:.4em; color:var(--queen-mauve); text-transform:uppercase; white-space:nowrap; }
+.q-hero-tag{
+  font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-size:clamp(.85rem,2.5vw,1.05rem); color:var(--queen-mauve);
+  max-width:420px; margin:0 auto 2rem; line-height:1.7; letter-spacing:.04em;
+  opacity:0; transition:opacity 1s .5s ease;
+}
+.q-hero-tag.on{ opacity:1; }
+.q-hero-ctas{
+  display:flex; flex-wrap:wrap; gap:1rem; justify-content:center;
+  opacity:0; transform:translateY(20px); transition:all .8s .7s var(--ease);
+}
+.q-hero-ctas.on{ opacity:1; transform:translateY(0); }
+.q-scroll{ position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.5rem; }
+.q-scroll-text{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.72rem; color:var(--queen-mauve); letter-spacing:.2em; }
+.q-scroll-mouse{ width:22px; height:36px; border:1px solid var(--queen-rose); border-radius:11px; position:relative; }
+.q-scroll-mouse::before{
+  content:''; position:absolute; top:5px; left:50%; transform:translateX(-50%);
+  width:2px; height:7px; background:var(--queen-rose); border-radius:1px;
+  animation:mouseScroll 2s ease-in-out infinite;
+}
+@keyframes mouseScroll{ 0%{opacity:1;transform:translateX(-50%) translateY(0)} 100%{opacity:0;transform:translateX(-50%) translateY(10px)} }
+
+/* Queen Collections */
+.q-cols{ padding:5rem 1.5rem; background:var(--queen-white); }
+@media (min-width:768px){ .q-cols{ padding:8rem 3rem; } }
+.q-sec-header{ margin-bottom:2.5rem; text-align:center; }
+@media (min-width:768px){ .q-sec-header{ margin-bottom:4rem; } }
+.q-cols-grid{
+  display:grid; grid-template-columns:1fr; gap:1.5rem;
+}
+@media (min-width:600px){ .q-cols-grid{ grid-template-columns:repeat(3,1fr); } }
+.q-col-card{ position:relative; cursor:pointer; overflow:hidden; border-radius:2px; }
+.q-col-inner{ aspect-ratio:2/3; position:relative; overflow:hidden; background:var(--queen-ivory); }
+.q-col-vis{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:4rem; opacity:.15; transition:transform .6s var(--ease); }
+.q-col-card:hover .q-col-vis{ transform:scale(1.1); }
+.q-col-bg{ position:absolute; inset:0; transition:transform .6s var(--ease); }
+.q-col-card:hover .q-col-bg{ transform:scale(1.05); }
+.q-cb-1{ background:linear-gradient(135deg,#e8d5d0,#f0e4e0,#d4b5ae); }
+.q-cb-2{ background:linear-gradient(135deg,#d4c5d8,#e8ddef,#c4b0cc); }
+.q-cb-3{ background:linear-gradient(135deg,#d8d0c8,#ece8e4,#c4b8b0); }
+.q-col-overlay{
+  position:absolute; bottom:0; left:0; right:0;
+  padding:2rem 1.5rem; background:linear-gradient(transparent,rgba(42,26,32,.85));
+  transform:translateY(20%); transition:transform .4s ease;
+}
+.q-col-card:hover .q-col-overlay{ transform:translateY(0); }
+.q-col-name{ font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--queen-ivory); font-style:italic; margin-bottom:.2rem; }
+.q-col-count{ font-family:'Cormorant Garamond',serif; font-size:.72rem; letter-spacing:.2em; color:rgba(240,212,207,.7); font-style:italic; margin-bottom:.8rem; }
+.q-col-link{ font-family:'Cormorant Garamond',serif; font-size:.78rem; color:var(--queen-blush); letter-spacing:.1em; font-style:italic; opacity:0; transform:translateY(8px); transition:all .4s .1s ease; display:inline-flex; align-items:center; gap:.4rem; }
+.q-col-card:hover .q-col-link{ opacity:1; transform:translateY(0); }
+.q-col-badge{
+  position:absolute; top:1.2rem; right:1.2rem;
+  width:46px; height:46px; border:1px solid rgba(200,131,122,.5); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Cormorant Garamond',serif; font-size:.52rem; letter-spacing:.08em;
+  color:var(--queen-rose); text-align:center; line-height:1.2;
+  background:rgba(250,248,245,.8); font-style:italic;
+}
+
+/* Queen Products */
+.q-products{ padding:5rem 1.5rem; background:var(--queen-ivory); }
+@media (min-width:768px){ .q-products{ padding:8rem 3rem; } }
+.q-prod-grid{
+  display:grid; grid-template-columns:repeat(2,1fr); gap:1.5rem; margin-top:2.5rem;
+}
+@media (min-width:768px){ .q-prod-grid{ grid-template-columns:repeat(4,1fr); gap:2.5rem; margin-top:4rem; } }
+.q-prod-card{ cursor:pointer; position:relative; }
+.q-prod-img{
+  aspect-ratio:3/4; position:relative; overflow:hidden;
+  margin-bottom:1rem; background:var(--queen-blush);
+}
+.q-prod-vis{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:3rem; opacity:.18; transition:transform .5s ease; }
+@media (min-width:768px){ .q-prod-vis{ font-size:4rem; } }
+.q-prod-card:hover .q-prod-vis{ transform:scale(1.05); }
+.q-prod-bg{ position:absolute; inset:0; transition:transform .5s ease; }
+.q-prod-card:hover .q-prod-bg{ transform:scale(1.03); }
+.qpb-1{ background:linear-gradient(135deg,#e8d0cb,#f5e8e5); }
+.qpb-2{ background:linear-gradient(135deg,#ddd0e4,#ede5f0); }
+.qpb-3{ background:linear-gradient(135deg,#d8d0c8,#e8e4de); }
+.qpb-4{ background:linear-gradient(135deg,#e0d0d8,#ede5e8); }
+.q-prod-actions{
+  position:absolute; bottom:.8rem; left:0; right:0;
+  display:flex; justify-content:center; gap:.4rem;
+  opacity:0; transform:translateY(8px); transition:all .4s;
+}
+.q-prod-card:hover .q-prod-actions{ opacity:1; transform:translateY(0); }
+.q-wish-btn{
+  width:34px; height:34px; background:rgba(250,248,245,.92);
+  border:1px solid var(--queen-blush); display:flex; align-items:center;
+  justify-content:center; font-size:.9rem; border-radius:50%; transition:all .3s;
+}
+.q-wish-btn:hover,.q-wish-btn.wished{ background:var(--queen-rose); color:#fff; border-color:var(--queen-rose); }
+.q-add-btn{
+  padding:.55rem 1.1rem; background:var(--queen-deep); color:var(--queen-blush);
+  font-family:'Cormorant Garamond',serif; font-size:.72rem; letter-spacing:.12em;
+  font-style:italic; border:none; cursor:pointer; transition:background .3s;
+}
+.q-add-btn:hover{ background:var(--queen-rose); }
+.q-prod-tag{
+  position:absolute; top:.7rem; left:.7rem;
+  padding:.25rem .65rem; background:var(--queen-rose); color:#fff;
+  font-family:'Cormorant Garamond',serif; font-size:.65rem; letter-spacing:.1em; font-style:italic;
+}
+.q-prod-brand{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.72rem; letter-spacing:.12em; color:var(--queen-rose); margin-bottom:.15rem; }
+.q-prod-title{ font-family:'Playfair Display',serif; font-size:.95rem; color:var(--queen-deep); font-style:italic; margin-bottom:.3rem; line-height:1.3; }
+@media (min-width:768px){ .q-prod-title{ font-size:1rem; } }
+.q-prod-stars{ color:var(--queen-rose); font-size:.6rem; letter-spacing:.1em; margin-bottom:.2rem; }
+.q-prod-price{ font-family:'Cormorant Garamond',serif; font-size:.95rem; color:var(--queen-mauve); }
+.q-prod-price .orig{ text-decoration:line-through; opacity:.5; margin-left:.4rem; font-size:.8rem; }
+
+/* Queen Banner */
+.q-banner{
+  padding:5rem 1.5rem; background:var(--queen-deep);
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; min-height:420px;
+}
+@media (min-width:768px){ .q-banner{ padding:8rem 3rem; } }
+.q-banner-orb1{ position:absolute; width:min(600px,90vw); height:min(600px,90vw); background:var(--queen-rose); border-radius:50%; filter:blur(100px); opacity:.1; top:-30%; right:-10%; }
+.q-banner-orb2{ position:absolute; width:min(400px,80vw); height:min(400px,80vw); background:var(--queen-mauve); border-radius:50%; filter:blur(80px); opacity:.12; bottom:-20%; left:-5%; }
+.q-banner-content{ position:relative; z-index:2; max-width:620px; }
+.q-banner-eyebrow{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:.88rem; letter-spacing:.2em; color:var(--queen-rose); margin-bottom:.8rem; }
+.q-banner-title{ font-family:'Playfair Display',serif; font-size:clamp(2rem,8vw,5rem); color:var(--queen-ivory); font-style:italic; line-height:1.1; margin-bottom:1.2rem; }
+.q-banner-desc{ font-family:'Cormorant Garamond',serif; font-size:.95rem; color:rgba(232,221,212,.7); font-style:italic; line-height:1.8; margin-bottom:2rem; letter-spacing:.04em; }
+.q-banner-cta{
+  padding:.9rem 2.5rem; border:1px solid var(--queen-rose); color:var(--queen-rose);
+  font-family:'Cormorant Garamond',serif; font-size:.88rem; font-style:italic;
+  letter-spacing:.18em; background:transparent; cursor:pointer; transition:all .4s;
+}
+.q-banner-cta:hover{ background:var(--queen-rose); color:#fff; }
+
+/* ============================================================
+   FOOTER (shared structure, themed per side)
+============================================================ */
+.site-footer{
+  padding:4rem 1.5rem 2rem;
+  display:grid; grid-template-columns:1fr; gap:2.5rem;
+}
+@media (min-width:600px){ .site-footer{ grid-template-columns:repeat(2,1fr); } }
+@media (min-width:900px){ .site-footer{ grid-template-columns:2fr 1fr 1fr 1fr; padding:4rem 3rem 2rem; } }
+
+.k-footer{ background:#050505; border-top:1px solid rgba(201,168,76,.1); }
+.q-footer{ background:var(--queen-deep); }
+.footer-brand{ font-family:'Cormorant Garamond',serif; font-size:1.3rem; letter-spacing:.1em; margin-bottom:.8rem; }
+.k-footer .footer-brand{ color:var(--king-cream); }
+.q-footer .footer-brand{ color:var(--queen-ivory); }
+.footer-brand .amp{ color:var(--king-gold); }
+.q-footer .footer-brand .amp{ color:var(--queen-rose); }
+.footer-desc{ font-size:.78rem; line-height:1.8; max-width:260px; }
+.k-footer .footer-desc{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); letter-spacing:.04em; }
+.q-footer .footer-desc{ font-family:'Cormorant Garamond',serif; font-style:italic; color:rgba(232,221,212,.6); }
+.footer-col-title{ font-size:.6rem; letter-spacing:.4em; text-transform:uppercase; margin-bottom:1.2rem; padding-bottom:.4rem; border-bottom:1px solid; }
+.k-footer .footer-col-title{ font-family:'Rajdhani',sans-serif; color:var(--king-gold); border-color:rgba(201,168,76,.2); }
+.q-footer .footer-col-title{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-rose); border-color:rgba(200,131,122,.2); }
+.footer-links{ list-style:none; display:flex; flex-direction:column; gap:.6rem; }
+.footer-links li{ font-size:.78rem; cursor:pointer; transition:color .3s; }
+.k-footer .footer-links li{ font-family:'Rajdhani',sans-serif; letter-spacing:.08em; color:var(--king-silver); }
+.k-footer .footer-links li:hover{ color:var(--king-gold); }
+.q-footer .footer-links li{ font-family:'Cormorant Garamond',serif; font-style:italic; color:rgba(232,221,212,.6); }
+.q-footer .footer-links li:hover{ color:var(--queen-rose); }
+.footer-bottom{
+  padding:1.2rem 1.5rem; display:flex; flex-direction:column; gap:.5rem;
+  font-size:.6rem; letter-spacing:.15em; border-top:1px solid;
+}
+@media (min-width:768px){ .footer-bottom{ flex-direction:row; justify-content:space-between; align-items:center; padding:1.2rem 3rem; } }
+.k-footer .footer-bottom{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); border-color:rgba(201,168,76,.1); }
+.q-footer .footer-bottom{ font-family:'Cormorant Garamond',serif; font-style:italic; color:rgba(232,221,212,.4); border-color:rgba(200,131,122,.1); }
+
+/* ============================================================
+   MODALS
+============================================================ */
+.modal-backdrop{
+  position:fixed; inset:0; z-index:2000;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center;
+  padding:1rem;
+  opacity:0; visibility:hidden; transition:all .4s ease;
+}
+.modal-backdrop.open{ opacity:1; visibility:visible; }
+.modal-box{
+  width:100%; max-width:460px; max-height:90dvh; overflow-y:auto;
+  position:relative; transform:translateY(30px);
+  transition:transform .4s var(--ease);
+}
+.modal-backdrop.open .modal-box{ transform:translateY(0); }
+/* King modal */
+.modal-box.king-modal{ background:var(--king-stone); border:1px solid rgba(201,168,76,.15); padding:2.5rem; }
+/* Queen modal */
+.modal-box.queen-modal{ background:var(--queen-white); padding:2.5rem; }
+.modal-close{
+  position:absolute; top:1rem; right:1rem; width:32px; height:32px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem; cursor:pointer; transition:color .3s;
+}
+.king-modal .modal-close{ color:var(--king-silver); }
+.king-modal .modal-close:hover{ color:var(--king-gold); }
+.queen-modal .modal-close{ color:var(--queen-mauve); }
+.queen-modal .modal-close:hover{ color:var(--queen-rose); }
+.modal-title{ margin-bottom:1.8rem; }
+.king-modal .modal-title{ font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--king-cream); letter-spacing:.05em; }
+.queen-modal .modal-title{ font-family:'Playfair Display',serif; font-style:italic; font-size:1.6rem; color:var(--queen-deep); }
+
+/* Form inputs */
+.form-group{ margin-bottom:1.2rem; }
+.form-label{ display:block; font-size:.65rem; letter-spacing:.2em; text-transform:uppercase; margin-bottom:.4rem; }
+.king-modal .form-label{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.queen-modal .form-label{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.form-input{
+  width:100%; padding:.75rem 1rem; border:1px solid; background:transparent;
+  font-size:.85rem; font-family:inherit; outline:none; transition:border-color .3s;
+}
+.king-modal .form-input{ border-color:rgba(201,168,76,.2); color:var(--king-cream); }
+.king-modal .form-input:focus{ border-color:var(--king-gold); }
+.king-modal .form-input::placeholder{ color:var(--king-silver); }
+.queen-modal .form-input{ border-color:rgba(139,94,109,.2); color:var(--queen-deep); }
+.queen-modal .form-input:focus{ border-color:var(--queen-rose); }
+.queen-modal .form-input::placeholder{ color:var(--queen-mauve); opacity:.6; }
+.form-error{ font-size:.7rem; color:#e55; margin-top:.3rem; display:none; }
+.form-error.show{ display:block; }
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.modal-switch-text{ margin-top:1.2rem; text-align:center; font-size:.75rem; }
+.king-modal .modal-switch-text{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.queen-modal .modal-switch-text{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.modal-switch-link{ cursor:pointer; text-decoration:underline; }
+.king-modal .modal-switch-link{ color:var(--king-gold); }
+.queen-modal .modal-switch-link{ color:var(--queen-rose); }
+
+/* Cart Modal */
+.cart-modal-inner{ max-height:60dvh; overflow-y:auto; }
+.cart-item-row{
+  display:grid; grid-template-columns:60px 1fr auto;
+  gap:1rem; padding:1rem 0; align-items:center;
+}
+.cart-item-row + .cart-item-row{ border-top:1px solid; }
+.king-modal .cart-item-row + .cart-item-row{ border-color:rgba(201,168,76,.1); }
+.queen-modal .cart-item-row + .cart-item-row{ border-color:rgba(139,94,109,.1); }
+.cart-item-thumb{
+  width:60px; height:80px; display:flex; align-items:center;
+  justify-content:center; font-size:1.8rem;
+}
+.king-modal .cart-item-thumb{ background:var(--king-ash); }
+.queen-modal .cart-item-thumb{ background:var(--queen-blush); }
+.cart-item-name{ font-size:.82rem; margin-bottom:.2rem; }
+.king-modal .cart-item-name{ font-family:'Bebas Neue',sans-serif; letter-spacing:.04em; color:var(--king-cream); }
+.queen-modal .cart-item-name{ font-family:'Playfair Display',serif; font-style:italic; color:var(--queen-deep); }
+.cart-item-detail{ font-size:.65rem; letter-spacing:.1em; }
+.king-modal .cart-item-detail{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.queen-modal .cart-item-detail{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.cart-qty-controls{ display:flex; align-items:center; gap:.4rem; margin-top:.4rem; }
+.qty-btn{ width:22px; height:22px; border:1px solid; display:flex; align-items:center; justify-content:center; font-size:.75rem; cursor:pointer; }
+.king-modal .qty-btn{ border-color:rgba(201,168,76,.3); color:var(--king-gold); background:transparent; }
+.queen-modal .qty-btn{ border-color:rgba(139,94,109,.3); color:var(--queen-rose); background:transparent; }
+.qty-num{ font-size:.78rem; min-width:20px; text-align:center; }
+.king-modal .qty-num{ font-family:'Rajdhani',sans-serif; color:var(--king-cream); }
+.queen-modal .qty-num{ font-family:'Cormorant Garamond',serif; color:var(--queen-deep); }
+.cart-item-price{ font-size:.88rem; text-align:right; }
+.king-modal .cart-item-price{ font-family:'Rajdhani',sans-serif; color:var(--king-gold); }
+.queen-modal .cart-item-price{ font-family:'Cormorant Garamond',serif; color:var(--queen-rose); }
+.cart-remove{ font-size:.7rem; cursor:pointer; display:block; margin-top:.2rem; text-align:right; opacity:.5; transition:opacity .3s; }
+.cart-remove:hover{ opacity:1; }
+.cart-total-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:1.2rem 0; margin-top:.5rem; border-top:1px solid;
+}
+.king-modal .cart-total-row{ border-color:rgba(201,168,76,.2); }
+.queen-modal .cart-total-row{ border-color:rgba(139,94,109,.15); }
+.cart-total-label{ font-size:.7rem; letter-spacing:.2em; text-transform:uppercase; }
+.king-modal .cart-total-label{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.queen-modal .cart-total-label{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.cart-total-amount{ font-size:1.1rem; }
+.king-modal .cart-total-amount{ font-family:'Bebas Neue',sans-serif; color:var(--king-gold); letter-spacing:.05em; }
+.queen-modal .cart-total-amount{ font-family:'Playfair Display',serif; color:var(--queen-deep); }
+.cart-empty-state{ text-align:center; padding:3rem 0; }
+.cart-empty-icon{ font-size:2.5rem; margin-bottom:1rem; }
+.cart-empty-text{ font-size:.85rem; opacity:.6; }
+
+/* ============================================================
+   TOAST
+============================================================ */
+.toast{
+  position:fixed; bottom:calc(1.5rem + var(--sab)); right:1.5rem;
+  z-index:9999; padding:.9rem 1.3rem; font-size:.75rem;
+  letter-spacing:.1em; transform:translateY(100px); opacity:0;
+  transition:all .4s var(--ease); max-width:min(280px,90vw);
+  pointer-events:none;
+}
+.toast.show{ transform:translateY(0); opacity:1; }
+.king-toast{ background:var(--king-stone); border:1px solid var(--king-gold); color:var(--king-cream); font-family:'Rajdhani',sans-serif; border-left:3px solid var(--king-gold); }
+.queen-toast{ background:var(--queen-deep); border:1px solid var(--queen-rose); color:var(--queen-blush); font-family:'Cormorant Garamond',serif; font-style:italic; border-left:3px solid var(--queen-rose); }
+
+/* ============================================================
+   LOADING SPINNER
+============================================================ */
+.loader{
+  position:fixed; inset:0; z-index:3000; display:flex; align-items:center; justify-content:center;
+  background:#080808; transition:opacity .6s, visibility .6s;
+}
+.loader.hidden{ opacity:0; visibility:hidden; }
+.loader-inner{ text-align:center; }
+.loader-logo{ font-family:'Cormorant Garamond',serif; font-size:1.5rem; letter-spacing:.2em; color:#fff; margin-bottom:1.5rem; }
+.loader-bar{ width:120px; height:1px; background:rgba(255,255,255,.1); position:relative; overflow:hidden; margin:0 auto; }
+.loader-bar::after{ content:''; position:absolute; left:-100%; top:0; width:100%; height:100%; background:var(--king-gold); animation:loadBar 1.5s ease-in-out infinite; }
+@keyframes loadBar{ 0%{left:-100%} 50%{left:0} 100%{left:100%} }
+
+/* ============================================================
+   BOTTOM NAV (mobile)
+============================================================ */
+.bottom-nav{
+  display:flex; position:fixed; bottom:0; left:0; right:0;
+  z-index:490; padding-bottom:var(--sab);
+  border-top:1px solid;
+}
+@media (min-width:768px){ .bottom-nav{ display:none; } }
+.king-bottom{ background:rgba(10,10,10,.95); border-color:rgba(201,168,76,.12); backdrop-filter:blur(20px); }
+.queen-bottom{ background:rgba(250,248,245,.95); border-color:rgba(200,131,122,.15); backdrop-filter:blur(20px); }
+.bot-nav-item{
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:.2rem; padding:.7rem .5rem;
+  font-size:.48rem; letter-spacing:.15em; text-transform:uppercase;
+  cursor:pointer; transition:color .3s; border:none; background:none;
+}
+.king-bottom .bot-nav-item{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.king-bottom .bot-nav-item:hover,.king-bottom .bot-nav-item.active{ color:var(--king-gold); }
+.queen-bottom .bot-nav-item{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.queen-bottom .bot-nav-item:hover,.queen-bottom .bot-nav-item.active{ color:var(--queen-rose); }
+.bot-nav-icon{ font-size:1.1rem; position:relative; }
+.bot-badge{ position:absolute; top:-4px; right:-6px; width:14px; height:14px; border-radius:7px; font-size:.5rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+.king-bottom .bot-badge{ background:var(--king-gold); color:var(--king-black); }
+.queen-bottom .bot-badge{ background:var(--queen-rose); color:#fff; }
+/* Add bottom padding to pages so content not hidden behind bottom nav */
+@media (max-width:767px){ .page { padding-bottom:calc(60px + var(--sab)); } }
+
+/* ============================================================
+   ACCOUNT SECTION (inside modal)
+============================================================ */
+.account-tabs{ display:flex; gap:0; margin-bottom:1.5rem; border-bottom:1px solid; }
+.king-modal .account-tabs{ border-color:rgba(201,168,76,.2); }
+.queen-modal .account-tabs{ border-color:rgba(139,94,109,.15); }
+.acc-tab{
+  padding:.6rem 1rem; font-size:.65rem; letter-spacing:.2em;
+  text-transform:uppercase; cursor:pointer; border-bottom:2px solid transparent;
+  margin-bottom:-1px; background:none; border-top:none; border-left:none; border-right:none;
+  transition:all .3s;
+}
+.king-modal .acc-tab{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.king-modal .acc-tab.active{ color:var(--king-gold); border-bottom-color:var(--king-gold); }
+.queen-modal .acc-tab{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.queen-modal .acc-tab.active{ color:var(--queen-rose); border-bottom-color:var(--queen-rose); }
+.acc-panel{ display:none; }
+.acc-panel.active{ display:block; }
+
+/* Order tracking card */
+.order-card{
+  padding:1rem; margin-bottom:.8rem; border:1px solid;
+}
+.king-modal .order-card{ border-color:rgba(201,168,76,.15); background:var(--king-ash); }
+.queen-modal .order-card{ border-color:rgba(139,94,109,.1); background:var(--queen-ivory); }
+.order-num{ font-size:.7rem; letter-spacing:.2em; margin-bottom:.3rem; }
+.king-modal .order-num{ font-family:'Rajdhani',sans-serif; color:var(--king-gold); }
+.queen-modal .order-num{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-rose); }
+.order-info{ font-size:.78rem; margin-bottom:.3rem; }
+.king-modal .order-info{ font-family:'Rajdhani',sans-serif; color:var(--king-silver); }
+.queen-modal .order-info{ font-family:'Cormorant Garamond',serif; font-style:italic; color:var(--queen-mauve); }
+.order-status{ display:inline-block; font-size:.65rem; letter-spacing:.1em; padding:.2rem .5rem; }
+.king-modal .order-status{ font-family:'Rajdhani',sans-serif; background:rgba(201,168,76,.15); color:var(--king-gold); }
+.queen-modal .order-status{ font-family:'Cormorant Garamond',serif; font-style:italic; background:rgba(200,131,122,.12); color:var(--queen-rose); }
+
+/* ============================================================
+   UTIL
+============================================================ */
+.visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+.text-center{ text-align:center; }
+.mt-1{ margin-top:.5rem; }
+.mt-2{ margin-top:1rem; }
+.mt-3{ margin-top:1.5rem; }
+.w-full{ width:100%; }
+.flex{ display:flex; }
+.flex-wrap{ flex-wrap:wrap; }
+.gap-1{ gap:.5rem; }
+.gap-2{ gap:1rem; }
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div class="loader" id="loader">
+  <div class="loader-inner">
+    <div class="loader-logo">K <span style="color:var(--king-gold)">&</span> Q</div>
+    <div class="loader-bar"></div>
+  </div>
+</div>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ═══════════════════════════════════════
+     LANDING
+════════════════════════════════════════ -->
+<div id="landing">
+  <div class="split-side king-side" id="kingSide">
+    <div class="king-side-bg"></div>
+    <div class="king-diag"></div>
+    <div class="king-diag"></div>
+    <div class="king-content">
+      <div class="split-eyebrow">Est. MMXXIV · The Reign Collection</div>
+      <div class="king-title"><span>The</span>KING</div>
+      <div class="king-div"></div>
+      <div class="king-sub">Power · Precision · Prestige</div>
+      <button class="split-enter-btn king-enter" onclick="enterSite('king')">
+        <span>Enter The Kingdom →</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="center-logo">
+    <div class="center-logo-inner">
+      <div class="center-logo-text">K<span class="amp">&</span>Q</div>
+    </div>
+  </div>
+
+  <div class="split-side queen-side" id="queenSide">
+    <div class="q-orbs">
+      <div class="q-orb q-orb-1"></div>
+      <div class="q-orb q-orb-2"></div>
+      <div class="q-orb q-orb-3"></div>
+    </div>
+    <div class="queen-content">
+      <div class="split-eyebrow">Maison de Luxe · La Collection Couronne</div>
+      <div class="queen-title"><em>The</em>Queen</div>
+      <div class="q-petal">
+        <div class="q-petal-line"></div>
+        <span>✦</span>
+        <div class="q-petal-line"></div>
+      </div>
+      <div class="queen-sub">Grace · Élégance · Désir</div>
+      <button class="split-enter-btn queen-enter" onclick="enterSite('queen')">
+        <span>Enter The Court →</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN SITE
+════════════════════════════════════════ -->
+<div id="main-site">
+
+  <!-- NAV -->
+  <nav id="mainNav" class="king-nav">
+    <div class="nav-logo" onclick="goHome()">K <span class="nav-amp">&</span> Q</div>
+    <div class="nav-links">
+      <a class="nav-link" onclick="navTo('new-arrivals')">New Arrivals</a>
+      <a class="nav-link" onclick="navTo('collections')">Collections</a>
+      <a class="nav-link" onclick="navTo('lookbook')">Lookbook</a>
+      <a class="nav-link" onclick="navTo('sale')">Sale</a>
+      <a class="nav-link" onclick="navTo('about')">About</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-icon" onclick="openSearch()" aria-label="Search">🔍</button>
+      <button class="nav-icon" onclick="requireAuth(() => toast('Wishlist'))" aria-label="Wishlist">♡</button>
+      <div class="cart-wrap">
+        <button class="nav-icon" onclick="openCart()" aria-label="Cart">🛍</button>
+        <span class="cart-badge" id="cartBadge">0</span>
+      </div>
+      <button class="nav-icon" onclick="openAccount()" aria-label="Account">👤</button>
+      <button class="switch-btn" id="switchBtn" onclick="switchSide()">Her Side →</button>
+      <button class="ham-btn" id="hamBtn" onclick="toggleMobileMenu()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a onclick="closeMobileMenu();navTo('new-arrivals')">New Arrivals</a>
+    <a onclick="closeMobileMenu();navTo('collections')">Collections</a>
+    <a onclick="closeMobileMenu();navTo('lookbook')">Lookbook</a>
+    <a onclick="closeMobileMenu();navTo('sale')">Sale</a>
+    <a onclick="closeMobileMenu();openAccount()">My Account</a>
+  </div>
+
+  <!-- Bottom Mobile Nav -->
+  <div class="bottom-nav king-bottom" id="bottomNav">
+    <button class="bot-nav-item active" onclick="scrollToTop()">
+      <span class="bot-nav-icon">🏠</span>Home
+    </button>
+    <button class="bot-nav-item" onclick="toast('Categories')">
+      <span class="bot-nav-icon">🗂</span>Shop
+    </button>
+    <button class="bot-nav-item" onclick="openCart()">
+      <span class="bot-nav-icon" style="position:relative">🛍<span class="bot-badge" id="botBadge">0</span></span>Cart
+    </button>
+    <button class="bot-nav-item" onclick="requireAuth(() => toast('Wishlist'))">
+      <span class="bot-nav-icon">♡</span>Saved
+    </button>
+    <button class="bot-nav-item" onclick="openAccount()">
+      <span class="bot-nav-icon">👤</span>Account
+    </button>
+  </div>
+
+  <!-- ── KING PAGE ── -->
+  <div id="king-page" class="page active">
+
+    <!-- Hero -->
+    <section class="k-hero">
+      <div class="k-hero-bg"></div>
+      <div class="k-hero-grid"></div>
+      <div class="k-hero-accent"></div>
+      <div class="k-hero-num">I</div>
+      <div class="k-hero-content">
+        <div class="k-hero-eyebrow" id="kEye">New Season · Autumn / Winter 2025</div>
+        <h1 class="k-hero-h1" id="kH1">DRESSED<br>FOR THE<br><span class="gold">THRONE</span></h1>
+        <p class="k-hero-tagline" id="kTag">Crafted for those who command attention. Refined for those who deserve it.</p>
+        <div class="k-hero-ctas" id="kCtas">
+          <button class="btn-k-primary" onclick="toast('Shop Collection')"><span>Shop Collection</span></button>
+          <button class="btn-k-outline" onclick="toast('Lookbook')">View Lookbook</button>
+        </div>
+      </div>
+      <div class="k-scroll"><span class="k-scroll-text">Scroll</span><div class="k-scroll-line"></div></div>
+    </section>
+
+    <!-- Marquee -->
+    <div class="marquee-strip king-marquee-strip">
+      <div class="marquee-track">
+        <span class="k-m-item">Free Shipping Over ₹5000 <span>✦</span></span>
+        <span class="k-m-item">New Arrivals Every Monday <span>✦</span></span>
+        <span class="k-m-item">Tailored To Perfection <span>✦</span></span>
+        <span class="k-m-item">Premium Fabrics <span>✦</span></span>
+        <span class="k-m-item">Exclusive Membership <span>✦</span></span>
+        <span class="k-m-item">Free Returns <span>✦</span></span>
+        <span class="k-m-item">Free Shipping Over ₹5000 <span>✦</span></span>
+        <span class="k-m-item">New Arrivals Every Monday <span>✦</span></span>
+        <span class="k-m-item">Tailored To Perfection <span>✦</span></span>
+        <span class="k-m-item">Premium Fabrics <span>✦</span></span>
+        <span class="k-m-item">Exclusive Membership <span>✦</span></span>
+        <span class="k-m-item">Free Returns <span>✦</span></span>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <section class="k-cats" id="sec-shop">
+      <div class="k-sec-header">
+        <div>
+          <div class="k-sec-label">Shop By Category</div>
+          <div class="k-sec-title">THE ARSENAL</div>
+        </div>
+        <div class="k-view-all" onclick="toast('All Categories')">View All</div>
+      </div>
+      <div class="k-cat-grid">
+        <div class="k-cat-card" onclick="toast('Suits & Blazers')">
+          <div class="k-cat-bg k-bg-1"></div><div class="k-cat-pat"></div>
+          <div class="k-cat-icon">🤵</div>
+          <div class="k-cat-info"><div class="k-cat-name">SUITS & BLAZERS</div><div class="k-cat-count">84 Pieces</div></div>
+          <div class="k-cat-arrow">→</div>
+        </div>
+        <div class="k-cat-card" onclick="toast('Shirts')">
+          <div class="k-cat-bg k-bg-2"></div><div class="k-cat-pat"></div>
+          <div class="k-cat-icon">👔</div>
+          <div class="k-cat-info"><div class="k-cat-name">SHIRTS</div><div class="k-cat-count">126 Pieces</div></div>
+          <div class="k-cat-arrow">→</div>
+        </div>
+        <div class="k-cat-card" onclick="toast('Footwear')">
+          <div class="k-cat-bg k-bg-3"></div><div class="k-cat-pat"></div>
+          <div class="k-cat-icon">👞</div>
+          <div class="k-cat-info"><div class="k-cat-name">FOOTWEAR</div><div class="k-cat-count">67 Pieces</div></div>
+          <div class="k-cat-arrow">→</div>
+        </div>
+        <div class="k-cat-card" onclick="toast('Accessories')">
+          <div class="k-cat-bg k-bg-4"></div><div class="k-cat-pat"></div>
+          <div class="k-cat-icon">⌚</div>
+          <div class="k-cat-info"><div class="k-cat-name">ACCESSORIES</div><div class="k-cat-count">93 Pieces</div></div>
+          <div class="k-cat-arrow">→</div>
+        </div>
+        <div class="k-cat-card" onclick="toast('Outerwear')">
+          <div class="k-cat-bg k-bg-5"></div><div class="k-cat-pat"></div>
+          <div class="k-cat-icon">🧥</div>
+          <div class="k-cat-info"><div class="k-cat-name">OUTERWEAR</div><div class="k-cat-count">45 Pieces</div></div>
+          <div class="k-cat-arrow">→</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products -->
+    <section class="k-products" id="sec-new-arrivals">
+      <div class="k-sec-header">
+        <div><div class="k-sec-label">Curated Selection</div><div class="k-sec-title">NEW ARRIVALS</div></div>
+        <div class="k-view-all" onclick="toast('All Products')">View All →</div>
+      </div>
+      <div class="k-prod-grid" id="kingProductGrid">
+        <!-- Rendered by JS, fallback below -->
+        <div class="k-prod-card">
+          <div class="k-prod-img"><div class="k-cat-bg k-bg-1"></div><div class="k-prod-visual">🤵</div><div class="k-prod-tag">New</div><div class="k-prod-overlay"><button class="k-add-btn" onclick="addToCart('obsidian-suit','Obsidian Suit',24999,'🤵')">Add to Cart</button></div></div>
+          <div class="k-prod-name">The Reign</div><div class="k-prod-title">OBSIDIAN SUIT</div><div class="k-prod-price">₹24,999</div>
+        </div>
+        <div class="k-prod-card">
+          <div class="k-prod-img"><div class="k-cat-bg k-bg-2"></div><div class="k-prod-visual">👔</div><div class="k-prod-tag">Bestseller</div><div class="k-prod-overlay"><button class="k-add-btn" onclick="addToCart('silk-shirt','Silk Dress Shirt',8499,'👔')">Add to Cart</button></div></div>
+          <div class="k-prod-name">The Authority</div><div class="k-prod-title">SILK DRESS SHIRT</div><div class="k-prod-price">₹8,499</div>
+        </div>
+        <div class="k-prod-card">
+          <div class="k-prod-img"><div class="k-cat-bg k-bg-5"></div><div class="k-prod-visual">🧥</div><div class="k-prod-overlay"><button class="k-add-btn" onclick="addToCart('wool-coat','Wool Overcoat',32000,'🧥')">Add to Cart</button></div></div>
+          <div class="k-prod-name">The Command</div><div class="k-prod-title">WOOL OVERCOAT</div><div class="k-prod-price">₹32,000</div>
+        </div>
+        <div class="k-prod-card">
+          <div class="k-prod-img"><div class="k-cat-bg k-bg-3"></div><div class="k-prod-visual">👞</div><div class="k-prod-tag">Limited</div><div class="k-prod-overlay"><button class="k-add-btn" onclick="addToCart('oxford','Leather Oxford',14500,'👞')">Add to Cart</button></div></div>
+          <div class="k-prod-name">The Sovereign</div><div class="k-prod-title">LEATHER OXFORD</div><div class="k-prod-price">₹14,500</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Banner -->
+    <section class="k-banner" id="sec-collection">
+      <div class="k-banner-bg"></div>
+      <div class="k-banner-text">
+        <div class="k-banner-label">Limited Edition · AW25</div>
+        <div class="k-banner-title">THE<br>CROWN<br>COLLECTION</div>
+        <p class="k-banner-desc">Twelve signature pieces. Zero compromises. Designed for the man who refuses to be defined by anything other than excellence.</p>
+        <button class="k-banner-cta" onclick="toast('Crown Collection')">Discover Now</button>
+      </div>
+      <div class="k-banner-visual">
+        <div class="k-banner-circle"><div class="k-banner-icon">👑</div></div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="k-test" id="sec-reviews">
+      <div class="k-sec-header">
+        <div><div class="k-sec-label">Client Reviews</div><div class="k-sec-title">THE VERDICT</div></div>
+      </div>
+      <div class="k-test-grid">
+        <div class="k-test-card"><div class="k-stars">★★★★★</div><p class="k-test-quote">"The Obsidian Suit is a masterpiece. I wore it to a board meeting and commanded the room before saying a word."</p><div class="k-test-author">— Arjun M., Mumbai</div></div>
+        <div class="k-test-card"><div class="k-stars">★★★★★</div><p class="k-test-quote">"Finally, a brand that understands what it means to dress with intention. Every stitch speaks of purpose."</p><div class="k-test-author">— Vikram S., Delhi</div></div>
+        <div class="k-test-card"><div class="k-stars">★★★★★</div><p class="k-test-quote">"The Wool Overcoat is worth every rupee. Premium fabric, impeccable fit. I get compliments every time."</p><div class="k-test-author">— Rohan K., Bangalore</div></div>
+      </div>
+    </section>
+
+    <footer class="k-footer">
+      <div class="site-footer">
+        <div><div class="footer-brand">K <span class="amp">&</span> Q</div><p class="footer-desc">A premium dual-identity fashion platform crafted for royalty. Dressing those who wear their crown with purpose.</p></div>
+        <div><div class="footer-col-title">Navigate</div><ul class="footer-links"><li onclick="navTo('new-arrivals')">New Arrivals</li><li onclick="navTo('collections')">Collections</li><li onclick="navTo('lookbook')">Lookbook</li><li onclick="navTo('sale')">Sale</li><li onclick="navTo('gift-cards')">Gift Cards</li></ul></div>
+        <div><div class="footer-col-title">Support</div><ul class="footer-links"><li onclick="navTo('size-guide')">Size Guide</li><li onclick="navTo('shipping')">Shipping</li><li onclick="navTo('returns')">Returns</li><li onclick="navTo('faq')">FAQ</li><li onclick="openAccount()">My Account</li></ul></div>
+        <div><div class="footer-col-title">Follow</div><ul class="footer-links"><li onclick="openSocial('instagram')">Instagram</li><li onclick="openSocial('pinterest')">Pinterest</li><li onclick="openSocial('youtube')">YouTube</li><li onclick="navTo('newsletter')">Newsletter</li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© 2025 A King & A Queen. All Rights Reserved.</span><span>Privacy · Terms · Cookies</span></div>
+    </footer>
+  </div>
+
+  <!-- ── QUEEN PAGE ── -->
+  <div id="queen-page" class="page">
+
+    <section class="q-hero">
+      <div class="q-hero-bg"></div>
+      <div class="q-hero-orbs">
+        <div class="q-hero-orb qho-1"></div><div class="q-hero-orb qho-2"></div><div class="q-hero-orb qho-3"></div>
+      </div>
+      <div class="q-petals" id="petalContainer"></div>
+      <div class="q-hero-content">
+        <div class="q-hero-eyebrow" id="qEye">Nouvelle Saison · Automne / Hiver 2025</div>
+        <h1 class="q-hero-h1" id="qH1">Reign In<br><span class="rose">Grace</span></h1>
+        <div class="q-flourish-wrap" id="qFlourish">
+          <div class="q-fl-l"></div>
+          <span class="q-fl-t">✦ The Crown Collection ✦</span>
+          <div class="q-fl-l"></div>
+        </div>
+        <p class="q-hero-tag" id="qTag">"She wore her confidence like a crown, and her style like a statement."</p>
+        <div class="q-hero-ctas" id="qCtas">
+          <button class="btn-q-primary" onclick="toast('Discover Collection')"><span>Discover The Collection</span></button>
+          <button class="btn-q-outline" onclick="toast('Lookbook')">Our Lookbook</button>
+        </div>
+      </div>
+      <div class="q-scroll"><span class="q-scroll-text">Scroll to explore</span><div class="q-scroll-mouse"></div></div>
+    </section>
+
+    <div class="marquee-strip queen-marquee-strip">
+      <div class="marquee-track">
+        <span class="q-m-item">Complimentary Gifting <span>✦</span></span>
+        <span class="q-m-item">New Arrivals Every Friday <span>✦</span></span>
+        <span class="q-m-item">Curated With Love <span>✦</span></span>
+        <span class="q-m-item">Sustainable Luxury <span>✦</span></span>
+        <span class="q-m-item">Free Returns <span>✦</span></span>
+        <span class="q-m-item">Complimentary Gifting <span>✦</span></span>
+        <span class="q-m-item">New Arrivals Every Friday <span>✦</span></span>
+        <span class="q-m-item">Curated With Love <span>✦</span></span>
+        <span class="q-m-item">Sustainable Luxury <span>✦</span></span>
+        <span class="q-m-item">Free Returns <span>✦</span></span>
+      </div>
+    </div>
+
+    <section class="q-cols" id="sec-q-collections">
+      <div class="q-sec-header">
+        <div class="q-sec-eyebrow">Our Curated Collections</div>
+        <div class="q-sec-title">For Every Chapter<br><em style="font-style:italic">of Her Story</em></div>
+        <div class="q-flourish"><div class="q-fl-line"></div><div class="q-fl-dot"></div><div class="q-fl-line"></div></div>
+      </div>
+      <div class="q-cols-grid">
+        <div class="q-col-card" onclick="toast('Evening Reverie')">
+          <div class="q-col-inner"><div class="q-col-bg q-cb-1"></div><div class="q-col-vis">👗</div>
+            <div class="q-col-badge">New<br>Season</div>
+            <div class="q-col-overlay"><div class="q-col-name">Evening Reverie</div><div class="q-col-count">72 pieces</div><div class="q-col-link">Explore →</div></div>
+          </div>
+        </div>
+        <div class="q-col-card" onclick="toast('La Quotidienne')">
+          <div class="q-col-inner"><div class="q-col-bg q-cb-2"></div><div class="q-col-vis">👘</div>
+            <div class="q-col-badge">Best<br>Loved</div>
+            <div class="q-col-overlay"><div class="q-col-name">La Quotidienne</div><div class="q-col-count">118 pieces</div><div class="q-col-link">Explore →</div></div>
+          </div>
+        </div>
+        <div class="q-col-card" onclick="toast('The Bridal Edit')">
+          <div class="q-col-inner"><div class="q-col-bg q-cb-3"></div><div class="q-col-vis">💍</div>
+            <div class="q-col-badge">Limited<br>Ed.</div>
+            <div class="q-col-overlay"><div class="q-col-name">The Bridal Edit</div><div class="q-col-count">34 pieces</div><div class="q-col-link">Explore →</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="q-products" id="sec-q-new">
+      <div class="q-sec-header">
+        <div class="q-sec-eyebrow">Freshly Curated</div>
+        <div class="q-sec-title">New Arrivals</div>
+        <div class="q-flourish"><div class="q-fl-line"></div><div class="q-fl-dot"></div><div class="q-fl-line"></div></div>
+      </div>
+      <div class="q-prod-grid">
+        <div class="q-prod-card">
+          <div class="q-prod-img"><div class="q-prod-bg qpb-1"></div><div class="q-prod-vis">🌸</div><div class="q-prod-tag">New</div>
+            <div class="q-prod-actions"><button class="q-wish-btn" onclick="wishToggle(this,'rose-dress')">♡</button><button class="q-add-btn" onclick="addToCart('rose-dress','Rose Petal Midi Dress',12999,'🌸')">Add to Bag</button></div>
+          </div>
+          <div class="q-prod-stars">★★★★★</div><div class="q-prod-brand">La Maison</div>
+          <div class="q-prod-title">Rose Petal Midi Dress</div>
+          <div class="q-prod-price">₹12,999 <span class="orig">₹18,000</span></div>
+        </div>
+        <div class="q-prod-card">
+          <div class="q-prod-img"><div class="q-prod-bg qpb-2"></div><div class="q-prod-vis">💜</div><div class="q-prod-tag">Trending</div>
+            <div class="q-prod-actions"><button class="q-wish-btn" onclick="wishToggle(this,'lavender-blouse')">♡</button><button class="q-add-btn" onclick="addToCart('lavender-blouse','Lavender Silk Blouse',7499,'💜')">Add to Bag</button></div>
+          </div>
+          <div class="q-prod-stars">★★★★★</div><div class="q-prod-brand">Velour Edit</div>
+          <div class="q-prod-title">Lavender Silk Blouse</div>
+          <div class="q-prod-price">₹7,499</div>
+        </div>
+        <div class="q-prod-card">
+          <div class="q-prod-img"><div class="q-prod-bg qpb-3"></div><div class="q-prod-vis">🤍</div>
+            <div class="q-prod-actions"><button class="q-wish-btn" onclick="wishToggle(this,'ivory-coord')">♡</button><button class="q-add-btn" onclick="addToCart('ivory-coord','Ivory Linen Co-ord',9800,'🤍')">Add to Bag</button></div>
+          </div>
+          <div class="q-prod-stars">★★★★☆</div><div class="q-prod-brand">Pure Linen</div>
+          <div class="q-prod-title">Ivory Linen Co-ord Set</div>
+          <div class="q-prod-price">₹9,800</div>
+        </div>
+        <div class="q-prod-card">
+          <div class="q-prod-img"><div class="q-prod-bg qpb-4"></div><div class="q-prod-vis">🌹</div><div class="q-prod-tag">Limited</div>
+            <div class="q-prod-actions"><button class="q-wish-btn" onclick="wishToggle(this,'mauve-gown')">♡</button><button class="q-add-btn" onclick="addToCart('mauve-gown','Mauve Evening Gown',28500,'🌹')">Add to Bag</button></div>
+          </div>
+          <div class="q-prod-stars">★★★★★</div><div class="q-prod-brand">Crown Edit</div>
+          <div class="q-prod-title">Mauve Evening Gown</div>
+          <div class="q-prod-price">₹28,500</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="q-banner" id="sec-q-banner">
+      <div class="q-banner-orb1"></div><div class="q-banner-orb2"></div>
+      <div class="q-banner-content">
+        <div class="q-banner-eyebrow">✦ Special Edition ✦</div>
+        <div class="q-banner-title">The Art of<br>Being Her</div>
+        <p class="q-banner-desc">"Fashion is the armor to survive the reality of everyday life." Our new bridal and festive edit is curated for the woman who knows exactly who she is.</p>
+        <button class="q-banner-cta" onclick="toast('Bridal Edit')">Explore The Edit</button>
+      </div>
+    </section>
+
+    <footer class="q-footer">
+      <div class="site-footer">
+        <div><div class="footer-brand">K <span class="amp">&</span> Q</div><p class="footer-desc">Where fashion meets femininity and luxury meets soul. Dressed for every version of herself.</p></div>
+        <div><div class="footer-col-title">Explore</div><ul class="footer-links"><li onclick="navTo('new-arrivals')">New Arrivals</li><li onclick="navTo('collections')">Collections</li><li onclick="navTo('bridal')">Bridal</li><li onclick="navTo('sale')">Sale</li><li onclick="navTo('gifting')">Gifting</li></ul></div>
+        <div><div class="footer-col-title">Help</div><ul class="footer-links"><li onclick="navTo('size-guide')">Size Guide</li><li onclick="navTo('shipping')">Shipping & Returns</li><li onclick="navTo('care-guide')">Care Guide</li><li onclick="navTo('faq')">FAQ</li><li onclick="openAccount()">My Account</li></ul></div>
+        <div><div class="footer-col-title">Connect</div><ul class="footer-links"><li onclick="openSocial('instagram')">Instagram</li><li onclick="openSocial('pinterest')">Pinterest</li><li onclick="openSocial('youtube')">YouTube</li><li onclick="navTo('newsletter')">Newsletter</li></ul></div>
+      </div>
+      <div class="footer-bottom"><span>© 2025 A King & A Queen · All Rights Reserved</span><span>Privacy · Terms · Cookies</span></div>
+    </footer>
+  </div>
+
+</div><!-- /main-site -->
+
+<!-- ═══════════════════════════════════════
+     MODALS
+════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+  <div class="modal-box" id="modalBox"><!-- filled by JS --></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toastEl"></div>
+
+<!-- App scripts -->
+<script src="js/app.js"></script>
+<script>
+// ═══════════════════════════════════════
+//  INLINE SITE CONTROLLER
+// ═══════════════════════════════════════
+let currentSide = localStorage.getItem('akaq_side') || 'king';
+let cartItems = JSON.parse(localStorage.getItem('akaq_cart_ui') || '[]');
+let wishlist  = JSON.parse(localStorage.getItem('akaq_wish_ui') || '[]');
+let isLoggedIn = false;
+let mockUser   = JSON.parse(localStorage.getItem('akaq_user') || 'null');
+if (mockUser) isLoggedIn = true;
+
+// Boot
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    if (localStorage.getItem('akaq_side')) enterSite(currentSide, true);
+  }, 1200);
+  updateCartBadge();
+});
+
+// ─── Side switching ───
+function enterSite(side, skipAnim = false) {
+  currentSide = side;
+  localStorage.setItem('akaq_side', side);
+  document.getElementById('landing').classList.add('hidden');
+  const ms = document.getElementById('main-site');
+  ms.classList.add('visible');
+  showPage(side);
+  applyTheme(side);
+  if (!skipAnim) setTimeout(() => animateHero(side), 300);
+  else animateHero(side);
+}
+
+function switchSide() {
+  const next = currentSide === 'king' ? 'queen' : 'king';
+  currentSide = next;
+  localStorage.setItem('akaq_side', next);
+  showPage(next);
+  applyTheme(next);
+  animateHero(next);
+  closeModal();
+  if (next === 'queen') createPetals();
+}
+
+function showPage(side) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(side + '-page').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function applyTheme(side) {
+  const nav = document.getElementById('mainNav');
+  const switchBtn = document.getElementById('switchBtn');
+  const bottomNav = document.getElementById('bottomNav');
+  const mobileMenu = document.getElementById('mobileMenu');
+
+  if (side === 'king') {
+    nav.className = 'king-nav';
+    switchBtn.textContent = '♛ Her Side →';
+    bottomNav.className = 'bottom-nav king-bottom';
+    document.body.className = 'king-mobile';
+  } else {
+    nav.className = 'queen-nav';
+    switchBtn.textContent = '♚ His Side →';
+    bottomNav.className = 'bottom-nav queen-bottom';
+    document.body.className = 'queen-mobile';
+  }
+  // Cursor
+  const cur = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  if (cur) { cur.className = `cursor ${side}`; ring.className = `cursor-ring ${side}`; }
+  updateCartBadge();
+}
+
+function goHome() {
+  document.getElementById('landing').classList.remove('hidden');
+  document.getElementById('main-site').classList.remove('visible');
+  localStorage.removeItem('akaq_side');
+  // Reset hero
+  ['kEye','kH1','kTag','kCtas','qEye','qH1','qFlourish','qTag','qCtas'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('on');
+  });
+}
+
+function animateHero(side) {
+  if (side === 'king') {
+    ['kEye','kH1','kTag','kCtas'].forEach((id, i) => {
+      setTimeout(() => { const el = document.getElementById(id); if(el) el.classList.add('on'); }, i * 200 + 100);
+    });
+  } else {
+    ['qEye','qH1','qFlourish','qTag','qCtas'].forEach((id, i) => {
+      setTimeout(() => { const el = document.getElementById(id); if(el) el.classList.add('on'); }, i * 180 + 100);
+    });
+    createPetals();
+  }
+}
+
+// ─── Petals ───
+function createPetals() {
+  const container = document.getElementById('petalContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'q-petal-fall';
+    const isRose = Math.random() > 0.5;
+    p.style.cssText = `left:${Math.random()*100}%;animation-duration:${6+Math.random()*9}s;animation-delay:${Math.random()*6}s;transform:scale(${0.5+Math.random()});background:rgba(${isRose?'200,131,122':'139,94,109'},0.3);`;
+    container.appendChild(p);
+  }
+}
+
+// ─── Mobile menu ───
+let menuOpen = false;
+function toggleMobileMenu() {
+  menuOpen = !menuOpen;
+  document.getElementById('mobileMenu').classList.toggle('open', menuOpen);
+  document.getElementById('hamBtn').classList.toggle('open', menuOpen);
+}
+function closeMobileMenu() {
+  menuOpen = false;
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.getElementById('hamBtn').classList.remove('open');
+}
+
+// ─── Custom cursor ───
+const curEl = document.getElementById('cursor');
+const ringEl = document.getElementById('cursorRing');
+let cx = 0, cy = 0, rx = 0, ry = 0;
+if (curEl) {
+  document.addEventListener('mousemove', e => { cx = e.clientX; cy = e.clientY; curEl.style.left = cx+'px'; curEl.style.top = cy+'px'; });
+  (function animRing() { rx += (cx-rx)*.12; ry += (cy-ry)*.12; ringEl.style.left=rx+'px'; ringEl.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+  document.querySelectorAll('button,a,[onclick],.k-cat-card,.q-col-card,.q-prod-card,.k-prod-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { curEl.classList.add('hover'); ringEl.classList.add('hover'); });
+    el.addEventListener('mouseleave', () => { curEl.classList.remove('hover'); ringEl.classList.remove('hover'); });
+  });
+  document.getElementById('kingSide')?.addEventListener('mouseenter', () => { curEl.classList.add('king'); ringEl.classList.add('king'); });
+  document.getElementById('queenSide')?.addEventListener('mouseenter', () => { curEl.classList.add('queen'); ringEl.classList.add('queen'); });
+}
+
+// ─── Toast ───
+let toastTimer;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toastEl');
+  el.textContent = (type === 'success' ? '✓ ' : '✦ ') + msg;
+  el.className = `toast ${currentSide}-toast show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ─── Cart ───
+function addToCart(id, name, price, icon) {
+  const existing = cartItems.find(i => i.id === id);
+  if (existing) { existing.qty++; }
+  else { cartItems.push({ id, name, price, icon, qty: 1 }); }
+  localStorage.setItem('akaq_cart_ui', JSON.stringify(cartItems));
+  updateCartBadge();
+  toast(name + ' added to cart', 'success');
+}
+
+function updateCartBadge() {
+  const count = cartItems.reduce((s, i) => s + i.qty, 0);
+  ['cartBadge','botBadge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = count;
+    el.style.display = count > 0 ? 'flex' : 'none';
+  });
+}
+
+function openCart() {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  const total = cartItems.reduce((s,i) => s + i.price * i.qty, 0);
+
+  let itemsHTML = '';
+  if (cartItems.length === 0) {
+    itemsHTML = `<div class="cart-empty-state"><div class="cart-empty-icon">${isKing ? '🛍' : '🛍'}</div><p class="cart-empty-text">Your ${isKing ? 'cart' : 'bag'} is empty</p></div>`;
+  } else {
+    itemsHTML = cartItems.map(item => `
+      <div class="cart-item-row">
+        <div class="cart-item-thumb">${item.icon}</div>
+        <div>
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-detail">₹${item.price.toLocaleString('en-IN')}</div>
+          <div class="cart-qty-controls">
+            <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
+          </div>
+        </div>
+        <div>
+          <div class="cart-item-price">₹${(item.price*item.qty).toLocaleString('en-IN')}</div>
+          <span class="cart-remove" onclick="removeFromCart('${item.id}')">✕ Remove</span>
+        </div>
+      </div>`).join('');
+  }
+
+  const shipping = total >= 5000 ? 0 : 199;
+  const grandTotal = total + shipping;
+
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${isKing ? 'YOUR CART' : 'Your Bag'}</div>
+    <div class="cart-modal-inner">${itemsHTML}</div>
+    ${cartItems.length > 0 ? `
+    <div class="cart-total-row">
+      <span class="cart-total-label">Subtotal</span>
+      <span class="cart-total-amount">₹${total.toLocaleString('en-IN')}</span>
+    </div>
+    ${shipping > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span class="cart-item-detail">Shipping</span><span class="cart-item-detail">₹${shipping}</span></div>` : `<div class="cart-item-detail" style="margin-bottom:.8rem;color:var(--${currentSide==='king'?'king-gold':'queen-rose'})">✓ Free shipping applied</div>`}
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-amount">₹${grandTotal.toLocaleString('en-IN')}</span>
+    </div>
+    <button class="${isKing ? 'btn-k-primary' : 'btn-q-primary'} w-full mt-2" onclick="proceedCheckout()">
+      <span>Proceed to Checkout</span>
+    </button>` : ''}
+  `, cls);
+}
+
+function changeQty(id, delta) {
+  const item = cartItems.find(i => i.id === id);
+  if (!item) return;
+  item.qty = Math.max(1, item.qty + delta);
+  localStorage.setItem('akaq_cart_ui', JSON.stringify(cartItems));
+  updateCartBadge();
+  openCart();
+}
+
+function removeFromCart(id) {
+  cartItems = cartItems.filter(i => i.id !== id);
+  localStorage.setItem('akaq_cart_ui', JSON.stringify(cartItems));
+  updateCartBadge();
+  openCart();
+}
+
+function proceedCheckout() {
+  if (!isLoggedIn) {
+    closeModal();
+    setTimeout(() => openAuth('login', 'Login to continue checkout'), 300);
+    return;
+  }
+  closeModal();
+  setTimeout(openCheckout, 300);
+}
+
+function openCheckout() {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  const total = cartItems.reduce((s,i) => s + i.price * i.qty, 0);
+  const shipping = total >= 5000 ? 0 : 199;
+  const grandTotal = total + shipping;
+
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${isKing ? 'CHECKOUT' : 'Checkout'}</div>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="co-name" placeholder="${mockUser?.name || 'Your name'}" value="${mockUser?.name || ''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Phone</label>
+      <input class="form-input" id="co-phone" placeholder="10-digit mobile number">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Delivery Address</label>
+      <input class="form-input" id="co-addr" placeholder="Street address">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">City</label>
+        <input class="form-input" id="co-city" placeholder="City">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pincode</label>
+        <input class="form-input" id="co-pin" placeholder="Pincode">
+      </div>
+    </div>
+    <div class="cart-total-row">
+      <span class="cart-total-label">Order Total</span>
+      <span class="cart-total-amount">₹${grandTotal.toLocaleString('en-IN')}</span>
+    </div>
+    <div style="margin-bottom:.8rem;font-size:.68rem;opacity:.6;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'}">
+      ${isKing ? 'SECURED BY RAZORPAY · PCI DSS COMPLIANT' : 'Secured by Razorpay · Your data is safe with us'}
+    </div>
+    <button class="${isKing?'btn-k-primary':'btn-q-primary'} w-full" onclick="initiatePayment(${grandTotal})">
+      <span>${isKing ? 'PAY ₹'+grandTotal.toLocaleString('en-IN') : 'Pay ₹'+grandTotal.toLocaleString('en-IN')}</span>
+    </button>
+  `, cls);
+}
+
+function initiatePayment(amount) {
+  const name = document.getElementById('co-name')?.value;
+  const phone = document.getElementById('co-phone')?.value;
+  const addr = document.getElementById('co-addr')?.value;
+  if (!name || !phone || !addr) { toast('Please fill all fields'); return; }
+
+  // In production: call your backend to create a Razorpay order,
+  // then use window.AKAQ.Payment.initiate(...)
+  // For demo, simulate success:
+  closeModal();
+  setTimeout(() => {
+    cartItems = [];
+    localStorage.setItem('akaq_cart_ui', JSON.stringify(cartItems));
+    updateCartBadge();
+    showOrderConfirmation(amount);
+  }, 500);
+
+  /* REAL RAZORPAY INTEGRATION:
+  window.AKAQ.Payment.initiate(orderId, amount, {
+    name: mockUser.name, email: mockUser.email, phone
+  }).then(() => {
+    toast('Order placed successfully!', 'success');
+    cartItems = [];
+    localStorage.setItem('akaq_cart_ui', JSON.stringify(cartItems));
+    updateCartBadge();
+  }).catch(err => toast('Payment cancelled'));
+  */
+}
+
+function showOrderConfirmation(amount) {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  const orderId = 'AKQ-' + Math.random().toString(36).substr(2,8).toUpperCase();
+  setModal(`
+    <div style="text-align:center;padding:1rem 0">
+      <div style="font-size:3rem;margin-bottom:1rem">${isKing ? '👑' : '✨'}</div>
+      <div class="modal-title">${isKing ? 'ORDER CONFIRMED' : 'Order Confirmed!'}</div>
+      <p style="font-size:.82rem;opacity:.7;margin-bottom:.8rem;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.1em;':'font-style:italic;'}">
+        ${isKing ? 'Your order has been placed and is being prepared with precision.' : 'Your order has been beautifully placed. We\'ll have it with you soon.'}
+      </p>
+      <div style="margin:1.2rem 0;padding:1rem;border:1px solid;${isKing?'border-color:rgba(201,168,76,.2);background:var(--king-ash)':'border-color:rgba(139,94,109,.15);background:var(--queen-ivory)'}">
+        <div style="font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;font-family:${isKing?'Rajdhani':'Cormorant Garamond'};color:var(--${isKing?'king-gold':'queen-rose'});margin-bottom:.4rem">Order Number</div>
+        <div style="font-family:${isKing?'Bebas Neue':'Playfair Display'};font-size:1.4rem;${isKing?'letter-spacing:.1em':'font-style:italic'};color:var(--${isKing?'king-cream':'queen-deep'})">${orderId}</div>
+      </div>
+      <div style="font-size:.75rem;opacity:.6;font-family:${isKing?'Rajdhani':'Cormorant Garamond'};${isKing?'':'font-style:italic;'}">
+        ${isKing ? 'Amount paid: ₹'+amount.toLocaleString('en-IN') : 'Total paid: ₹'+amount.toLocaleString('en-IN')}
+      </div>
+      <button class="${isKing?'btn-k-primary':'btn-q-primary'} w-full mt-3" onclick="closeModal()">
+        <span>${isKing ? 'CONTINUE SHOPPING' : 'Continue Shopping'}</span>
+      </button>
+    </div>
+  `, cls);
+}
+
+// ─── Wishlist ───
+function wishToggle(btn, id) {
+  if (!isLoggedIn) { toast('Login to save to wishlist'); return; }
+  if (wishlist.includes(id)) {
+    wishlist = wishlist.filter(w => w !== id);
+    btn.classList.remove('wished');
+    btn.textContent = '♡';
+    toast('Removed from wishlist');
+  } else {
+    wishlist.push(id);
+    btn.classList.add('wished');
+    btn.textContent = '♥';
+    toast('Saved to wishlist ♡', 'success');
+  }
+  localStorage.setItem('akaq_wish_ui', JSON.stringify(wishlist));
+}
+
+// ─── Auth ───
+function requireAuth(callback) {
+  if (isLoggedIn) { callback(); return; }
+  openAuth('login');
+}
+
+function openAuth(view = 'login', subtitle = null) {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  if (view === 'login') renderLoginModal(cls, subtitle);
+  else renderSignupModal(cls);
+}
+
+function renderLoginModal(cls, subtitle) {
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${cls.includes('king') ? 'SIGN IN' : 'Welcome Back'}</div>
+    ${subtitle ? `<p style="font-size:.75rem;opacity:.6;margin-bottom:1rem;font-family:${cls.includes('king')?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${cls.includes('king')?'letter-spacing:.1em;':'font-style:italic;'}">${subtitle}</p>` : ''}
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="l-email" type="email" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="l-pass" type="password" placeholder="••••••••">
+      <div class="form-error" id="l-err"></div>
+    </div>
+    <button class="${cls.includes('king')?'btn-k-primary':'btn-q-primary'} w-full mt-2" onclick="doLogin()">
+      <span>${cls.includes('king') ? 'SIGN IN' : 'Sign In'}</span>
+    </button>
+    <div class="modal-switch-text">
+      Don't have an account? <span class="modal-switch-link" onclick="renderSignupModal('${cls}')">Create one</span>
+    </div>
+  `, cls);
+}
+
+function renderSignupModal(cls) {
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${cls.includes('king') ? 'CREATE ACCOUNT' : 'Join The Court'}</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input class="form-input" id="r-fname" placeholder="First">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input class="form-input" id="r-lname" placeholder="Last">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="r-email" type="email" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="r-pass" type="password" placeholder="Min 8 characters">
+      <div class="form-error" id="r-err"></div>
+    </div>
+    <button class="${cls.includes('king')?'btn-k-primary':'btn-q-primary'} w-full mt-2" onclick="doSignup()">
+      <span>${cls.includes('king') ? 'CREATE ACCOUNT' : 'Join Now'}</span>
+    </button>
+    <div class="modal-switch-text">
+      Already have an account? <span class="modal-switch-link" onclick="renderLoginModal('${cls}')">Sign in</span>
+    </div>
+  `, cls);
+}
+
+async function doLogin() {
+  const email = document.getElementById('l-email')?.value;
+  const pass = document.getElementById('l-pass')?.value;
+  const errEl = document.getElementById('l-err');
+  if (!email || !pass) { errEl.textContent = 'Please fill all fields'; errEl.classList.add('show'); return; }
+
+  // Try real Supabase auth
+  try {
+    if (window.AKAQ) {
+      await window.AKAQ.Auth.signIn(email, pass);
+    }
+  } catch (e) { /* fall through to demo mode */ }
+
+  // Demo mode: always succeed
+  const name = email.split('@')[0];
+  mockUser = { name, email };
+  isLoggedIn = true;
+  localStorage.setItem('akaq_user', JSON.stringify(mockUser));
+  closeModal();
+  toast('Welcome back, ' + name + '!', 'success');
+  updateNavUser();
+}
+
+async function doSignup() {
+  const fname = document.getElementById('r-fname')?.value;
+  const lname = document.getElementById('r-lname')?.value;
+  const email = document.getElementById('r-email')?.value;
+  const pass = document.getElementById('r-pass')?.value;
+  const errEl = document.getElementById('r-err');
+  if (!fname || !email || !pass) { errEl.textContent = 'Please fill all fields'; errEl.classList.add('show'); return; }
+  if (pass.length < 8) { errEl.textContent = 'Password must be at least 8 characters'; errEl.classList.add('show'); return; }
+
+  // Try real Supabase
+  try {
+    if (window.AKAQ) await window.AKAQ.Auth.signUp(email, pass, fname + ' ' + lname);
+  } catch(e) { /* demo mode */ }
+
+  mockUser = { name: fname + ' ' + lname, email };
+  isLoggedIn = true;
+  localStorage.setItem('akaq_user', JSON.stringify(mockUser));
+  closeModal();
+  toast('Welcome to A King & A Queen, ' + fname + '!', 'success');
+  updateNavUser();
+}
+
+function openAccount() {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+
+  if (!isLoggedIn) { openAuth('login'); return; }
+
+  const ordersHTML = `
+    <div class="order-card">
+      <div class="order-num">AKQ-DEMO001</div>
+      <div class="order-info">2 items · ₹33,498</div>
+      <div class="order-info">Placed on 15 March 2025</div>
+      <span class="order-status">✅ Delivered</span>
+    </div>
+    <div class="order-card">
+      <div class="order-num">AKQ-DEMO002</div>
+      <div class="order-info">1 item · ₹12,999</div>
+      <div class="order-info">Placed on 22 March 2025</div>
+      <span class="order-status">🚚 Shipped</span>
+    </div>`;
+
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${isKing ? 'MY ACCOUNT' : 'My Account'}</div>
+    <div style="margin-bottom:1.5rem;font-size:.8rem;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.1em;color:var(--king-silver)':'font-style:italic;color:var(--queen-mauve)'}">
+      ${isKing ? 'SIGNED IN AS' : 'Signed in as'}: ${mockUser.email}
+    </div>
+    <div class="account-tabs">
+      <button class="acc-tab active" onclick="switchTab(this,'orders-panel')">Orders</button>
+      <button class="acc-tab" onclick="switchTab(this,'profile-panel')">Profile</button>
+      <button class="acc-tab" onclick="switchTab(this,'wishlist-panel')">Saved</button>
+    </div>
+    <div id="orders-panel" class="acc-panel active">${ordersHTML}</div>
+    <div id="profile-panel" class="acc-panel">
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="${mockUser.name}"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="${mockUser.email}" type="email"></div>
+      <div class="form-group"><label class="form-label">Phone</label><input class="form-input" placeholder="Add phone number"></div>
+      <button class="${isKing?'btn-k-primary':'btn-q-primary'} mt-2" onclick="toast('Profile saved', 'success')"><span>Save Changes</span></button>
+    </div>
+    <div id="wishlist-panel" class="acc-panel">
+      ${wishlist.length === 0 ? `<div class="cart-empty-state"><div class="cart-empty-icon">♡</div><p class="cart-empty-text">No saved items yet</p></div>` : `<p>${wishlist.length} saved item(s)</p>`}
+    </div>
+    <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid;${isKing?'border-color:rgba(201,168,76,.15)':'border-color:rgba(139,94,109,.1)'}">
+      <button onclick="doLogout()" style="font-size:.7rem;letter-spacing:.15em;opacity:.5;background:none;border:none;cursor:pointer;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'text-transform:uppercase;':'font-style:italic;'}color:${isKing?'var(--king-silver)':'var(--queen-mauve)'}">
+        Sign Out
+      </button>
+    </div>
+  `, cls);
+}
+
+function switchTab(btn, panelId) {
+  btn.closest('.modal-box').querySelectorAll('.acc-tab').forEach(t => t.classList.remove('active'));
+  btn.closest('.modal-box').querySelectorAll('.acc-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+function doLogout() {
+  isLoggedIn = false;
+  mockUser = null;
+  localStorage.removeItem('akaq_user');
+  if (window.AKAQ) window.AKAQ.Auth.signOut().catch(() => {});
+  closeModal();
+  toast('Signed out. See you soon!');
+}
+
+function updateNavUser() {
+  // Could update nav icon etc — placeholder
+}
+
+function openSearch() {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">${isKing ? 'SEARCH' : 'Search'}</div>
+    <div class="form-group">
+      <input class="form-input" id="search-input" placeholder="${isKing ? 'SEARCH PRODUCTS...' : 'Search for something beautiful...'}" oninput="doSearch(this.value)" autofocus>
+    </div>
+    <div id="search-results" style="margin-top:1rem;font-size:.8rem;opacity:.5;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.1em;':'font-style:italic;'}">
+      ${isKing ? 'START TYPING TO SEARCH' : 'Start typing to discover...'}
+    </div>
+  `, cls);
+  setTimeout(() => document.getElementById('search-input')?.focus(), 100);
+}
+
+function doSearch(val) {
+  const el = document.getElementById('search-results');
+  if (!el) return;
+  const isKing = currentSide === 'king';
+  if (val.length < 2) { el.innerHTML = `<span style="opacity:.5">${isKing?'TYPE AT LEAST 2 CHARACTERS':'Type at least 2 characters...'}</span>`; return; }
+  const allProducts = [
+    {name:'Obsidian Suit',price:24999,icon:'🤵',side:'king'},{name:'Silk Dress Shirt',price:8499,icon:'👔',side:'king'},
+    {name:'Wool Overcoat',price:32000,icon:'🧥',side:'king'},{name:'Leather Oxford',price:14500,icon:'👞',side:'king'},
+    {name:'Rose Petal Midi Dress',price:12999,icon:'🌸',side:'queen'},{name:'Lavender Silk Blouse',price:7499,icon:'💜',side:'queen'},
+    {name:'Ivory Linen Co-ord',price:9800,icon:'🤍',side:'queen'},{name:'Mauve Evening Gown',price:28500,icon:'🌹',side:'queen'},
+  ];
+  const results = allProducts.filter(p => p.name.toLowerCase().includes(val.toLowerCase()));
+  if (results.length === 0) { el.innerHTML = `<span style="opacity:.5">${isKing?'NO RESULTS FOUND':'No results found...'}</span>`; return; }
+  el.innerHTML = results.map(p => `
+    <div onclick="closeModal();toast('${p.name}')" style="display:flex;align-items:center;gap:1rem;padding:.7rem 0;border-bottom:1px solid rgba(128,128,128,.1);cursor:pointer">
+      <span style="font-size:1.5rem">${p.icon}</span>
+      <div>
+        <div style="font-family:${isKing?'Bebas Neue,sans-serif':'Playfair Display,serif'};font-size:.95rem;${isKing?'letter-spacing:.04em':'font-style:italic'}">${p.name}</div>
+        <div style="font-size:.72rem;opacity:.6">₹${p.price.toLocaleString('en-IN')} · ${p.side === 'king' ? 'The King' : 'The Queen'}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── Modal helpers ───
+function setModal(html, cls) {
+  const box = document.getElementById('modalBox');
+  box.className = `modal-box ${cls}`;
+  box.innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeModalOnBackdrop(e) {
+  if (e.target === document.getElementById('modalBackdrop')) closeModal();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ─── Scroll utils ───
+function scrollToTop() { window.scrollTo({ top:0, behavior:'smooth' }); }
+
+// ─── Page / section navigation ───
+function navTo(page) {
+  closeMobileMenu();
+  // Sections that scroll within current page
+  const scrollMap = {
+    'new-arrivals': currentSide === 'king' ? 'sec-new-arrivals' : 'sec-q-new',
+    'collections':  currentSide === 'king' ? 'sec-shop' : 'sec-q-collections',
+    'shop':         currentSide === 'king' ? 'sec-shop' : 'sec-q-collections',
+  };
+  if (scrollMap[page]) {
+    const el = document.getElementById(scrollMap[page]);
+    if (el) { el.scrollIntoView({ behavior:'smooth', block:'start' }); return; }
+  }
+  // Pages that show a coming-soon modal
+  const comingSoon = {
+    'lookbook':    'Lookbook',
+    'sale':        'Sale',
+    'gift-cards':  'Gift Cards',
+    'size-guide':  'Size Guide',
+    'shipping':    'Shipping & Returns',
+    'returns':     'Returns',
+    'faq':         'FAQ',
+    'newsletter':  'Newsletter',
+    'bridal':      'Bridal Collection',
+    'gifting':     'Gifting',
+    'care-guide':  'Care Guide',
+    'about':       'About Us',
+  };
+  if (comingSoon[page]) {
+    openComingSoon(comingSoon[page]);
+  }
+}
+
+function openComingSoon(pageName) {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="text-align:center;padding:2rem 0">
+      <div style="font-size:2.5rem;margin-bottom:1rem">${isKing ? '👑' : '✨'}</div>
+      <div class="modal-title">${isKing ? pageName.toUpperCase() : pageName}</div>
+      <p style="margin-top:1rem;font-size:.85rem;opacity:.6;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.15em;text-transform:uppercase;':'font-style:italic;'}line-height:1.8">
+        ${isKing
+          ? 'THIS PAGE IS COMING SOON.<br>WE ARE CRAFTING SOMETHING WORTHY OF YOUR TIME.'
+          : 'This page is coming soon.<br>We are curating something beautiful for you.'}
+      </p>
+      <button class="${isKing?'btn-k-primary':'btn-q-primary'} mt-3" onclick="closeModal()">
+        <span>${isKing ? 'BACK TO STORE' : 'Back to Store'}</span>
+      </button>
+    </div>
+  `, cls);
+}
+
+function openSocial(platform) {
+  const isKing = currentSide === 'king';
+  const cls = isKing ? 'king-modal' : 'queen-modal';
+  const links = {
+    instagram: '#',
+    pinterest: '#',
+    youtube: '#',
+  };
+  const icons = { instagram: '📸', pinterest: '📌', youtube: '▶' };
+  setModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="text-align:center;padding:1.5rem 0">
+      <div style="font-size:2rem;margin-bottom:.8rem">${icons[platform]}</div>
+      <div class="modal-title">${platform.charAt(0).toUpperCase()+platform.slice(1)}</div>
+      <p style="margin-top:1rem;font-size:.85rem;opacity:.6;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.12em;':'font-style:italic;'}line-height:1.8">
+        ${isKing
+          ? 'ADD YOUR SOCIAL HANDLE BELOW TO CONNECT THIS LINK.'
+          : 'Add your social handle to connect this button.'}
+      </p>
+      <p style="margin-top:.5rem;font-size:.75rem;opacity:.4;font-family:${isKing?'Rajdhani,sans-serif':'Cormorant Garamond,serif'};${isKing?'letter-spacing:.1em;':'font-style:italic;'}">
+        ${isKing ? 'EDIT THE openSocial() FUNCTION IN index.html' : 'Edit the openSocial() function in index.html'}
+      </p>
+      <button class="${isKing?'btn-k-outline':'btn-q-outline'} mt-3" onclick="closeModal()">
+        ${isKing ? 'CLOSE' : 'Close'}
+      </button>
+    </div>
+  `, cls);
+}
+
+// ─── Intersection observer for lazy animations ───
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.opacity = '1';
+      entry.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.k-cat-card, .q-col-card, .k-test-card, .k-prod-card, .q-prod-card').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(20px)';
+  el.style.transition = 'opacity .6s ease, transform .6s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
